@@ -1,0 +1,2046 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final double dashWidth;
+  final double dashSpace;
+  final double borderRadius;
+
+  DashedBorderPainter({
+    required this.color,
+    this.strokeWidth = 1.5,
+    this.dashWidth = 4.0,
+    this.dashSpace = 3.0,
+    this.borderRadius = 12.0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    final radius = borderRadius;
+
+    // Draw dashed border by drawing small segments
+    void drawDashedLine(Offset start, Offset end) {
+      final path = Path();
+      final distance = (end - start).distance;
+      final direction = (end - start) / distance;
+      double currentDistance = 0;
+
+      while (currentDistance < distance) {
+        final dashStart = start + direction * currentDistance;
+        final dashEnd =
+            start +
+            direction * (currentDistance + dashWidth).clamp(0.0, distance);
+        path.moveTo(dashStart.dx, dashStart.dy);
+        path.lineTo(dashEnd.dx, dashEnd.dy);
+        currentDistance += dashWidth + dashSpace;
+      }
+      canvas.drawPath(path, paint);
+    }
+
+    // Draw top edge
+    drawDashedLine(Offset(radius, 0), Offset(size.width - radius, 0));
+    // Draw right edge
+    drawDashedLine(
+      Offset(size.width, radius),
+      Offset(size.width, size.height - radius),
+    );
+    // Draw bottom edge
+    drawDashedLine(
+      Offset(size.width - radius, size.height),
+      Offset(radius, size.height),
+    );
+    // Draw left edge
+    drawDashedLine(Offset(0, size.height - radius), Offset(0, radius));
+
+    // Draw rounded corners (simplified - just draw small arcs)
+    canvas.drawArc(
+      Rect.fromLTWH(0, 0, radius * 2, radius * 2),
+      math.pi,
+      math.pi / 2,
+      false,
+      paint,
+    );
+    canvas.drawArc(
+      Rect.fromLTWH(size.width - radius * 2, 0, radius * 2, radius * 2),
+      -math.pi / 2,
+      math.pi / 2,
+      false,
+      paint,
+    );
+    canvas.drawArc(
+      Rect.fromLTWH(
+        size.width - radius * 2,
+        size.height - radius * 2,
+        radius * 2,
+        radius * 2,
+      ),
+      0,
+      math.pi / 2,
+      false,
+      paint,
+    );
+    canvas.drawArc(
+      Rect.fromLTWH(0, size.height - radius * 2, radius * 2, radius * 2),
+      math.pi / 2,
+      math.pi / 2,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'JotNotes',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+      ),
+      home: const MyHomePage(),
+    );
+  }
+}
+
+class DashedBorder extends StatelessWidget {
+  final Widget child;
+  final Color color;
+  final double strokeWidth;
+  final double borderRadius;
+
+  const DashedBorder({
+    super.key,
+    required this.child,
+    required this.color,
+    this.strokeWidth = 1.5,
+    this.borderRadius = 12,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: DashedBorderPainter(
+        color: color,
+        strokeWidth: strokeWidth,
+        dashWidth: 4.0,
+        dashSpace: 3.0,
+        borderRadius: borderRadius,
+      ),
+      child: child,
+    );
+  }
+}
+
+class Message {
+  final String id;
+  final String text;
+  final DateTime timestamp;
+  List<String> tags;
+
+  Message({
+    required this.id,
+    required this.text,
+    required this.timestamp,
+    List<String>? tags,
+  }) : tags = tags ?? [];
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'text': text,
+      'timestamp': timestamp.toIso8601String(),
+      'tags': tags,
+    };
+  }
+
+  factory Message.fromJson(Map<String, dynamic> json) {
+    // Handle both old format (single tag) and new format (multiple tags)
+    List<String> tags = [];
+    if (json['tags'] != null) {
+      if (json['tags'] is List) {
+        tags = (json['tags'] as List).map((e) => e.toString()).toList();
+      }
+    } else if (json['tag'] != null && json['tag'] is String) {
+      // Backward compatibility: convert single tag to list
+      tags = [json['tag'] as String];
+    }
+    return Message(
+      id: json['id'] as String,
+      text: json['text'] as String,
+      timestamp: DateTime.parse(json['timestamp'] as String),
+      tags: tags,
+    );
+  }
+}
+
+class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key});
+
+  @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _ListItem {
+  final bool isHeader;
+  final String? headerText;
+  final Message? message;
+
+  _ListItem.header(this.headerText) : isHeader = true, message = null;
+
+  _ListItem.message(this.message) : isHeader = false, headerText = null;
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final ScrollController _filterScrollController = ScrollController();
+  final List<Message> _messages = [];
+  final List<String> _tags = [
+    'All',
+    'Work',
+    'Personal',
+    'Ideas',
+    'Health',
+    'Finance',
+    'Other',
+  ];
+  String _selectedTag = 'All';
+  bool _isTagExpanded = false;
+  List<String> _selectedTagsForMessage = [];
+  List<_ListItem>? _cachedListItems;
+  String? _animatingMessageId;
+  bool _isFlashingAll = false;
+  bool _isScrolled = false;
+  double _scrollOffset = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+    // Listen to scroll position to update filter shadow and message elevation
+    _scrollController.addListener(() {
+      if (_scrollController.hasClients) {
+        final pixels = _scrollController.position.pixels;
+        final isScrolled = pixels > 0;
+        final scrollOffset = pixels;
+
+        if (isScrolled != _isScrolled ||
+            (scrollOffset - _scrollOffset).abs() > 1.0) {
+          setState(() {
+            _isScrolled = isScrolled;
+            _scrollOffset = scrollOffset;
+          });
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    _filterScrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Load messages
+    final messagesJson = prefs.getString('messages');
+    if (messagesJson != null) {
+      final List<dynamic> messagesList = json.decode(messagesJson);
+      setState(() {
+        _messages.clear();
+        _messages.addAll(
+          messagesList.map(
+            (json) => Message.fromJson(json as Map<String, dynamic>),
+          ),
+        );
+        _updateCachedListItems();
+      });
+    }
+
+    // Load tags
+    final tagsJson = prefs.getString('tags');
+    if (tagsJson != null) {
+      final List<dynamic> tagsList = json.decode(tagsJson);
+      setState(() {
+        _tags.clear();
+        _tags.addAll(tagsList.map((tag) => tag as String));
+        // Ensure "All" is always first
+        if (!_tags.contains('All')) {
+          _tags.insert(0, 'All');
+        } else if (_tags.first != 'All') {
+          _tags.remove('All');
+          _tags.insert(0, 'All');
+        }
+      });
+    }
+
+    // Scroll to bottom (latest messages) after data is loaded
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      }
+    });
+  }
+
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Save messages
+    final messagesJson = json.encode(_messages.map((m) => m.toJson()).toList());
+    await prefs.setString('messages', messagesJson);
+
+    // Save tags
+    final tagsJson = json.encode(_tags);
+    await prefs.setString('tags', tagsJson);
+  }
+
+  void _sendMessage() {
+    if (_messageController.text.trim().isEmpty) return;
+
+    // Hide keyboard
+    FocusScope.of(context).unfocus();
+
+    final newMessageId = DateTime.now().millisecondsSinceEpoch.toString();
+
+    setState(() {
+      _messages.add(
+        Message(
+          id: newMessageId,
+          text: _messageController.text.trim(),
+          timestamp: DateTime.now(),
+          tags: List.from(_selectedTagsForMessage),
+        ),
+      );
+      _messageController.clear();
+      _selectedTagsForMessage.clear();
+      _isTagExpanded = false;
+      _selectedTag = 'All'; // Reset filter to "All" after sending
+      _animatingMessageId = newMessageId; // Set message to animate
+      _isFlashingAll = true; // Trigger flash animation
+      _updateCachedListItems();
+    });
+
+    // Save data
+    _saveData();
+
+    // Scroll to bottom after the message is added and scroll filter to "All"
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      }
+      // Scroll filter tags to show "All" tag (position 0)
+      if (_filterScrollController.hasClients) {
+        _filterScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+
+    // Clear flash after animation
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (mounted) {
+        setState(() {
+          _isFlashingAll = false;
+        });
+      }
+    });
+
+    // Clear animation after it completes
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        setState(() {
+          _animatingMessageId = null;
+        });
+      }
+    });
+  }
+
+  void _updateMessageTags(String messageId, List<String> tags) {
+    setState(() {
+      final message = _messages.firstWhere((m) => m.id == messageId);
+      final index = _messages.indexOf(message);
+      _messages[index] = Message(
+        id: message.id,
+        text: message.text,
+        timestamp: message.timestamp,
+        tags: tags,
+      );
+      _updateCachedListItems();
+    });
+    _saveData();
+  }
+
+  void _deleteMessage(String messageId) {
+    setState(() {
+      _messages.removeWhere((m) => m.id == messageId);
+      _updateCachedListItems();
+    });
+    _saveData();
+  }
+
+  void _deleteTag(String tag) {
+    if (tag == 'All') return; // Cannot delete "All" tag
+
+    setState(() {
+      // Remove tag from tags list
+      _tags.remove(tag);
+
+      // Remove tag from all messages
+      for (int i = 0; i < _messages.length; i++) {
+        if (_messages[i].tags.contains(tag)) {
+          final updatedTags = List<String>.from(_messages[i].tags);
+          updatedTags.remove(tag);
+          _messages[i] = Message(
+            id: _messages[i].id,
+            text: _messages[i].text,
+            timestamp: _messages[i].timestamp,
+            tags: updatedTags,
+          );
+        }
+      }
+
+      // If the deleted tag was selected, reset to "All"
+      if (_selectedTag == tag) {
+        _selectedTag = 'All';
+      }
+
+      // Remove from selected tags for new message if present
+      _selectedTagsForMessage.remove(tag);
+
+      _updateCachedListItems();
+    });
+    _saveData();
+  }
+
+  void _copyMessage(String messageText) {
+    Clipboard.setData(ClipboardData(text: messageText));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Message copied to clipboard'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  String? _extractUrl(String text) {
+    // Regex pattern to match URLs (http, https, www, etc.)
+    final urlPattern = RegExp(
+      r'(?:(?:https?|ftp):\/\/)?(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)',
+      caseSensitive: false,
+    );
+    final match = urlPattern.firstMatch(text);
+    if (match != null) {
+      String url = match.group(0)!;
+      // Add http:// if no protocol is specified
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://$url';
+      }
+      return url;
+    }
+    return null;
+  }
+
+  Future<void> _openUrl(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Could not open $url')));
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening link: $e')));
+      }
+    }
+  }
+
+  void _showManageTagsDialog(Message message) {
+    final selectedTags = List<String>.from(message.tags);
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Manage Tags'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _tags.where((tag) => tag != 'All').map((tag) {
+                final isSelected = selectedTags.contains(tag);
+                return GestureDetector(
+                  onTap: () {
+                    setDialogState(() {
+                      if (isSelected) {
+                        selectedTags.remove(tag);
+                      } else {
+                        if (!selectedTags.contains(tag)) {
+                          selectedTags.add(tag);
+                        }
+                      }
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                .withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected
+                            ? Theme.of(
+                                context,
+                              ).colorScheme.primary.withOpacity(0.3)
+                            : Theme.of(
+                                context,
+                              ).colorScheme.outline.withOpacity(0.2),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.label,
+                          size: 14,
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.onPrimaryContainer
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withOpacity(0.7),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isSelected
+                                ? Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimaryContainer
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface.withOpacity(0.7),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                _updateMessageTags(message.id, selectedTags);
+                Navigator.of(context).pop();
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showEditMessageDialog(Message message) {
+    final TextEditingController editController = TextEditingController(
+      text: message.text,
+    );
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Message'),
+        content: TextField(
+          controller: editController,
+          decoration: const InputDecoration(
+            hintText: 'Edit your message...',
+            border: OutlineInputBorder(),
+          ),
+          maxLines: null,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final editedText = editController.text.trim();
+              if (editedText.isNotEmpty && editedText != message.text) {
+                setState(() {
+                  final index = _messages.indexWhere((m) => m.id == message.id);
+                  if (index != -1) {
+                    _messages[index] = Message(
+                      id: message.id,
+                      text: editedText,
+                      timestamp: message.timestamp,
+                      tags: List.from(message.tags),
+                    );
+                    _updateCachedListItems();
+                  }
+                });
+                _saveData();
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Message updated'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              } else if (editedText.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Message cannot be empty'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              } else {
+                Navigator.of(context).pop();
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCreateTagDialog() {
+    final TextEditingController tagController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Create New Tag'),
+        content: TextField(
+          controller: tagController,
+          decoration: const InputDecoration(
+            hintText: 'Enter tag name (max 15 characters)',
+            border: OutlineInputBorder(),
+          ),
+          maxLength: 15,
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final newTag = tagController.text.trim();
+              if (newTag.isNotEmpty && newTag.length <= 15) {
+                // Check if we've reached the maximum number of tags (excluding "All")
+                final tagsCount = _tags.where((tag) => tag != 'All').length;
+                if (tagsCount >= 10) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Maximum of 10 tags allowed'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                  Navigator.of(context).pop();
+                  return;
+                }
+
+                setState(() {
+                  if (!_tags.contains(newTag)) {
+                    _tags.add(newTag);
+                    if (!_selectedTagsForMessage.contains(newTag)) {
+                      _selectedTagsForMessage.add(newTag);
+                    }
+                  }
+                });
+                _saveData();
+                Navigator.of(context).pop();
+              }
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditTagDialog(String oldTag) {
+    if (oldTag == 'All') return; // Cannot edit "All" tag
+
+    final TextEditingController tagController = TextEditingController(
+      text: oldTag,
+    );
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Tag'),
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: tagController,
+              decoration: const InputDecoration(
+                hintText: 'Enter tag name (max 15 characters)',
+                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+              ),
+              maxLength: 15,
+              autofocus: true,
+            ),
+            const SizedBox(height: 8),
+            // Delete button aligned to right
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Delete Tag'),
+                      content: Text(
+                        'Are you sure you want to delete "$oldTag"? This will remove the tag from all messages.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            _deleteTag(oldTag);
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Tag "$oldTag" deleted'),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.red,
+                          ),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: const Text('Delete'),
+              ),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final newTag = tagController.text.trim();
+              if (newTag.isNotEmpty &&
+                  newTag.length <= 15 &&
+                  newTag != oldTag) {
+                setState(() {
+                  final index = _tags.indexOf(oldTag);
+                  if (index != -1) {
+                    _tags[index] = newTag;
+                    // Update all messages with the old tag
+                    for (int i = 0; i < _messages.length; i++) {
+                      if (_messages[i].tags.contains(oldTag)) {
+                        final updatedTags = List<String>.from(
+                          _messages[i].tags,
+                        );
+                        final tagIndex = updatedTags.indexOf(oldTag);
+                        if (tagIndex != -1) {
+                          updatedTags[tagIndex] = newTag;
+                        }
+                        _messages[i] = Message(
+                          id: _messages[i].id,
+                          text: _messages[i].text,
+                          timestamp: _messages[i].timestamp,
+                          tags: updatedTags,
+                        );
+                      }
+                    }
+                    // Update selected tag if it was the edited one
+                    if (_selectedTag == oldTag) {
+                      _selectedTag = newTag;
+                    }
+                    // Update selected tags for message
+                    if (_selectedTagsForMessage.contains(oldTag)) {
+                      _selectedTagsForMessage.remove(oldTag);
+                      if (!_selectedTagsForMessage.contains(newTag)) {
+                        _selectedTagsForMessage.add(newTag);
+                      }
+                    }
+                  }
+                });
+                _saveData();
+                Navigator.of(context).pop();
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Message> get _filteredMessages {
+    if (_selectedTag == 'All') {
+      return _messages;
+    }
+    return _messages.where((m) => m.tags.contains(_selectedTag)).toList();
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final messageDate = DateTime(date.year, date.month, date.day);
+
+    if (messageDate == today) {
+      return 'Today';
+    } else if (messageDate == yesterday) {
+      return 'Yesterday';
+    } else {
+      // Format as "Month Day, Year" or "Day Month Year" depending on locale
+      final months = [
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December',
+      ];
+      return '${months[date.month - 1]} ${date.day}, ${date.year}';
+    }
+  }
+
+  Map<String, List<Message>> _groupMessagesByDay(List<Message> messages) {
+    final grouped = <String, List<Message>>{};
+    for (final message in messages) {
+      final dateKey = _formatDate(message.timestamp);
+      grouped.putIfAbsent(dateKey, () => []).add(message);
+    }
+    // Sort messages within each day (oldest first, newest at bottom)
+    for (final key in grouped.keys) {
+      grouped[key]!.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    }
+    return grouped;
+  }
+
+  List<_ListItem> _buildListItems() {
+    final grouped = _groupMessagesByDay(_filteredMessages);
+    // Sort dates: oldest first, newest at bottom (Today and Yesterday at bottom)
+    final entries = grouped.entries.toList();
+    entries.sort((a, b) {
+      if (a.key == 'Today') return 1;
+      if (b.key == 'Today') return -1;
+      if (a.key == 'Yesterday') {
+        if (b.key == 'Today') return -1;
+        return 1;
+      }
+      if (b.key == 'Yesterday') return -1;
+      final dateA = a.value.first.timestamp;
+      final dateB = b.value.first.timestamp;
+      return dateA.compareTo(dateB);
+    });
+
+    final items = <_ListItem>[];
+    for (final entry in entries) {
+      items.add(_ListItem.header(entry.key));
+      for (final message in entry.value) {
+        items.add(_ListItem.message(message));
+      }
+    }
+    return items;
+  }
+
+  void _updateCachedListItems() {
+    _cachedListItems = _buildListItems();
+  }
+
+  double _calculateMessageElevation(int index) {
+    if (!_scrollController.hasClients || _scrollOffset <= 0) return 1.0;
+
+    // Get the cached list items to check if this is a header or message
+    final items = _cachedListItems ?? _buildListItems();
+    if (index >= items.length) return 1.0;
+
+    // Skip headers - they don't need elevation adjustment
+    if (items[index].isHeader) return 0.0;
+
+    // Calculate the approximate position of this message in the list
+    // Each message is roughly 60-80px tall, headers are ~40px
+    double cumulativeHeight = 0.0;
+    for (int i = 0; i < index; i++) {
+      if (items[i].isHeader) {
+        cumulativeHeight += 40.0; // Header height
+      } else {
+        cumulativeHeight += 70.0; // Message height
+      }
+    }
+
+    final messageTopPosition = cumulativeHeight - _scrollOffset;
+
+    // If message is near or above the filter row (within 120px), reduce elevation
+    if (messageTopPosition < 120) {
+      // Messages closer to top have lower elevation (appear to go under filter)
+      final distanceFromTop = messageTopPosition.clamp(-20.0, 120.0);
+      final normalizedDistance = (distanceFromTop + 20) / 140.0; // 0 to 1
+      return (1.0 - normalizedDistance * 0.8).clamp(
+        0.2,
+        1.0,
+      ); // Reduce from 1.0 to 0.2
+    }
+
+    return 1.0; // Normal elevation for messages further down
+  }
+
+  String _escapeCsvField(String field) {
+    // If field contains comma, quote, or newline, wrap in quotes and escape quotes
+    if (field.contains(',') ||
+        field.contains('"') ||
+        field.contains('\n') ||
+        field.contains('\r')) {
+      return '"${field.replaceAll('"', '""')}"';
+    }
+    return field;
+  }
+
+  Future<void> _exportData() async {
+    try {
+      final timestamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .split('.')[0];
+      final fileName = 'jotnotes_export_$timestamp.csv';
+
+      // Build CSV content
+      final csvBuffer = StringBuffer();
+
+      // Write tags as a comment line
+      csvBuffer.writeln(
+        '#TAGS:${_tags.where((tag) => tag != 'All').join(',')}',
+      );
+
+      // Write header row
+      csvBuffer.writeln('id,text,timestamp,tags');
+
+      // Write message rows
+      for (final message in _messages) {
+        // Join tags with semicolon to avoid conflicts with CSV commas
+        final tagsString = message.tags.join(';');
+        csvBuffer.writeln(
+          '${_escapeCsvField(message.id)},'
+          '${_escapeCsvField(message.text)},'
+          '${_escapeCsvField(message.timestamp.toIso8601String())},'
+          '${_escapeCsvField(tagsString)}',
+        );
+      }
+
+      final csvString = csvBuffer.toString();
+
+      if (Platform.isAndroid || Platform.isIOS) {
+        // For mobile, use share functionality
+        final tempDir = await getTemporaryDirectory();
+        final file = File('${tempDir.path}/$fileName');
+        await file.writeAsString(csvString);
+        await Share.shareXFiles([XFile(file.path)], text: 'JotNotes Export');
+      } else {
+        // For desktop/web, save to downloads or documents
+        String? outputPath;
+        if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+          outputPath = await FilePicker.platform.saveFile(
+            dialogTitle: 'Save JotNotes Export',
+            fileName: fileName,
+            type: FileType.custom,
+            allowedExtensions: ['csv'],
+          );
+        }
+
+        if (outputPath != null) {
+          final file = File(outputPath);
+          await file.writeAsString(csvString);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Data exported successfully!')),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      }
+    }
+  }
+
+  List<String> _parseCsvLine(String line) {
+    final fields = <String>[];
+    var currentField = StringBuffer();
+    var inQuotes = false;
+
+    for (var i = 0; i < line.length; i++) {
+      final char = line[i];
+
+      if (char == '"') {
+        if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
+          // Escaped quote
+          currentField.write('"');
+          i++; // Skip next quote
+        } else {
+          // Toggle quote state
+          inQuotes = !inQuotes;
+        }
+      } else if (char == ',' && !inQuotes) {
+        // Field separator
+        fields.add(currentField.toString());
+        currentField.clear();
+      } else {
+        currentField.write(char);
+      }
+    }
+
+    // Add last field
+    fields.add(currentField.toString());
+    return fields;
+  }
+
+  Future<void> _importData() async {
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['csv'],
+      );
+
+      if (result != null && result.files.single.path != null) {
+        final file = File(result.files.single.path!);
+        final csvString = await file.readAsString();
+        final lines = csvString
+            .split('\n')
+            .where((line) => line.trim().isNotEmpty)
+            .toList();
+
+        if (lines.isEmpty) {
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('CSV file is empty')));
+          }
+          return;
+        }
+
+        // Show confirmation dialog
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Import Data'),
+            content: Text(
+              'This will replace all current messages and tags. '
+              'Are you sure you want to continue?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Import'),
+              ),
+            ],
+          ),
+        );
+
+        if (confirm == true) {
+          final importedMessages = <Message>[];
+          final importedTags = <String>['All'];
+          var headerFound = false;
+
+          for (final line in lines) {
+            final trimmedLine = line.trim();
+
+            // Skip empty lines
+            if (trimmedLine.isEmpty) continue;
+
+            // Check for tags line
+            if (trimmedLine.startsWith('#TAGS:')) {
+              final tagsString = trimmedLine.substring(6); // Remove '#TAGS:'
+              if (tagsString.isNotEmpty) {
+                final tags = tagsString
+                    .split(',')
+                    .where((tag) => tag.trim().isNotEmpty)
+                    .toList();
+                importedTags.addAll(tags);
+              }
+              continue;
+            }
+
+            // Check for header row (support both old 'tag' and new 'tags' format)
+            if (trimmedLine.toLowerCase() == 'id,text,timestamp,tag' ||
+                trimmedLine.toLowerCase() == 'id,text,timestamp,tags') {
+              headerFound = true;
+              continue;
+            }
+
+            // Parse data rows
+            if (headerFound || !trimmedLine.startsWith('#')) {
+              try {
+                final fields = _parseCsvLine(trimmedLine);
+                if (fields.length >= 3) {
+                  final id = fields[0].trim();
+                  final text = fields[1].trim();
+                  final timestampStr = fields[2].trim();
+
+                  // Parse tags (semicolon-separated) or single tag (backward compatibility)
+                  List<String> tags = [];
+                  if (fields.length > 3 && fields[3].trim().isNotEmpty) {
+                    final tagsStr = fields[3].trim();
+                    // Check if it contains semicolon (new format) or not (old format)
+                    if (tagsStr.contains(';')) {
+                      tags = tagsStr
+                          .split(';')
+                          .where((t) => t.trim().isNotEmpty)
+                          .map((t) => t.trim())
+                          .toList();
+                    } else {
+                      // Backward compatibility: single tag
+                      tags = [tagsStr];
+                    }
+                  }
+
+                  if (id.isNotEmpty &&
+                      text.isNotEmpty &&
+                      timestampStr.isNotEmpty) {
+                    final timestamp = DateTime.parse(timestampStr);
+                    importedMessages.add(
+                      Message(
+                        id: id,
+                        text: text,
+                        timestamp: timestamp,
+                        tags: tags,
+                      ),
+                    );
+                  }
+                }
+              } catch (e) {
+                // Skip invalid rows
+                continue;
+              }
+            }
+          }
+
+          setState(() {
+            _messages.clear();
+            _messages.addAll(importedMessages);
+
+            _tags.clear();
+            // Limit to maximum 10 tags (excluding "All")
+            final tagsToAdd = importedTags
+                .where((tag) => tag != 'All')
+                .take(10)
+                .toList();
+            _tags.add('All'); // Always add "All" first
+            _tags.addAll(tagsToAdd);
+
+            // Show warning if some tags were excluded
+            if (importedTags.where((tag) => tag != 'All').length > 10) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Only first 10 tags imported (maximum limit)',
+                    ),
+                    duration: Duration(seconds: 3),
+                  ),
+                );
+              }
+            }
+
+            _updateCachedListItems();
+            _selectedTag = 'All';
+            _selectedTagsForMessage.clear();
+          });
+
+          // Save imported data
+          await _saveData();
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Data imported successfully! (${importedMessages.length} messages)',
+                ),
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('JotNotes'),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) {
+              if (value == 'export') {
+                _exportData();
+              } else if (value == 'import') {
+                _importData();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'export',
+                child: Row(
+                  children: [
+                    Icon(Icons.upload_file),
+                    SizedBox(width: 8),
+                    Text('Export Data'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'import',
+                child: Row(
+                  children: [
+                    Icon(Icons.download),
+                    SizedBox(width: 8),
+                    Text('Import Data'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Filter tags at the top
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outline.withOpacity(0.12),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: SingleChildScrollView(
+              controller: _filterScrollController,
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _tags.map((tag) {
+                  final isSelected = _selectedTag == tag;
+                  final isFlashing = _isFlashingAll && tag == 'All';
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedTag = tag;
+                          _updateCachedListItems();
+                        });
+                      },
+                      onLongPress: () => _showEditTagDialog(tag),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: isFlashing ? 0.0 : 1.0,
+                          end: 1.0,
+                        ),
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeOut,
+                        builder: (context, value, child) {
+                          final flashOpacity = isFlashing ? (1.0 - value) : 0.0;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Color.lerp(
+                                isSelected
+                                    ? Theme.of(
+                                        context,
+                                      ).colorScheme.primaryContainer
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest
+                                          .withOpacity(0.5),
+                                Theme.of(context).colorScheme.primary,
+                                flashOpacity * 0.5, // Flash intensity
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Color.lerp(
+                                  isSelected
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.primary.withOpacity(0.3)
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.outline.withOpacity(0.2),
+                                  Theme.of(context).colorScheme.primary,
+                                  flashOpacity,
+                                )!,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.label,
+                                  size: 14,
+                                  color: isSelected
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimaryContainer
+                                      : Theme.of(context).colorScheme.onSurface
+                                            .withOpacity(0.7),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  tag,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isSelected
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.onPrimaryContainer
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withOpacity(0.7),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          // Message list in the middle
+          Expanded(
+            child: _filteredMessages.isEmpty
+                ? Center(
+                    child: Text(
+                      'No messages yet. Start typing!',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
+                    ),
+                  )
+                : (_cachedListItems ?? _buildListItems()).isEmpty
+                ? const SizedBox.shrink()
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: (_cachedListItems ?? _buildListItems()).length,
+                    cacheExtent: 500,
+                    itemBuilder: (context, index) {
+                      final item =
+                          (_cachedListItems ?? _buildListItems())[index];
+
+                      if (item.isHeader) {
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            top: 16,
+                            bottom: 8,
+                            left: 4,
+                            right: 4,
+                          ),
+                          child: Text(
+                            item.headerText!,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface.withOpacity(0.7),
+                                ),
+                          ),
+                        );
+                      }
+
+                      final message = item.message!;
+                      final isAnimating = _animatingMessageId == message.id;
+                      return Dismissible(
+                        key: Key(message.id),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.delete,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                        ),
+                        onDismissed: (direction) {
+                          _deleteMessage(message.id);
+                        },
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(
+                            begin: isAnimating ? 0.0 : 1.0,
+                            end: 1.0,
+                          ),
+                          duration: const Duration(milliseconds: 400),
+                          curve: Curves.easeIn,
+                          builder: (context, value, child) {
+                            return Opacity(
+                              opacity: value,
+                              child: Transform.scale(
+                                scale:
+                                    0.8 +
+                                    (value * 0.2), // Scale from 0.8 to 1.0
+                                child: Card(
+                                  elevation: _calculateMessageElevation(index),
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      ListTile(
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                        title: GestureDetector(
+                                          onLongPress: () {
+                                            final url = _extractUrl(
+                                              message.text,
+                                            );
+                                            if (url != null) {
+                                              _openUrl(url);
+                                            }
+                                          },
+                                          child: Text(
+                                            message.text,
+                                            style: TextStyle(
+                                              color:
+                                                  _extractUrl(message.text) !=
+                                                      null
+                                                  ? Theme.of(
+                                                      context,
+                                                    ).colorScheme.primary
+                                                  : null,
+                                              decoration:
+                                                  _extractUrl(message.text) !=
+                                                      null
+                                                  ? TextDecoration.underline
+                                                  : null,
+                                            ),
+                                          ),
+                                        ),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.copy,
+                                                size: 18,
+                                              ),
+                                              onPressed: () =>
+                                                  _copyMessage(message.text),
+                                              tooltip: 'Copy message',
+                                              padding: EdgeInsets.zero,
+                                              constraints: const BoxConstraints(
+                                                minWidth: 32,
+                                                minHeight: 32,
+                                              ),
+                                              iconSize: 18,
+                                            ),
+                                            PopupMenuButton<String>(
+                                              icon: const Icon(
+                                                Icons.more_vert,
+                                                size: 18,
+                                              ),
+                                              onSelected: (value) {
+                                                if (value == 'edit') {
+                                                  _showEditMessageDialog(
+                                                    message,
+                                                  );
+                                                } else if (value ==
+                                                    'manage_tags') {
+                                                  _showManageTagsDialog(
+                                                    message,
+                                                  );
+                                                }
+                                              },
+                                              padding: EdgeInsets.zero,
+                                              constraints: const BoxConstraints(
+                                                minWidth: 32,
+                                                minHeight: 32,
+                                              ),
+                                              iconSize: 18,
+                                              itemBuilder: (context) => [
+                                                const PopupMenuItem(
+                                                  value: 'edit',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.edit,
+                                                        size: 20,
+                                                      ),
+                                                      SizedBox(width: 8),
+                                                      Text('Edit'),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const PopupMenuDivider(),
+                                                const PopupMenuItem(
+                                                  value: 'manage_tags',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.label,
+                                                        size: 20,
+                                                      ),
+                                                      SizedBox(width: 8),
+                                                      Text('Manage Tags'),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      // Tags row below the message content
+                                      if (message.tags.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            0,
+                                            16,
+                                            8,
+                                          ),
+                                          child: Wrap(
+                                            spacing: 6,
+                                            runSpacing: 6,
+                                            children: message.tags.map((tag) {
+                                              return Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 5,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primaryContainer,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .primary
+                                                        .withOpacity(0.3),
+                                                    width: 1,
+                                                  ),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons.label,
+                                                      size: 12,
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onPrimaryContainer,
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      tag,
+                                                      style: TextStyle(
+                                                        fontSize: 10,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onPrimaryContainer,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          // Input area at the bottom
+          SafeArea(
+            top: false,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 8,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Expandable tag selection row
+                  if (_isTagExpanded)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primaryContainer.withOpacity(0.3),
+                        border: Border(
+                          top: BorderSide(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withOpacity(0.15),
+                            width: 1,
+                          ),
+                          bottom: BorderSide(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withOpacity(0.15),
+                            width: 1,
+                          ),
+                        ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(8),
+                          topRight: Radius.circular(8),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.label_outline,
+                                size: 14,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Select tags:',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      fontSize: 11,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              ..._tags
+                                  .where((tag) => tag != 'All')
+                                  .map(
+                                    (tag) => GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          if (_selectedTagsForMessage.contains(
+                                            tag,
+                                          )) {
+                                            _selectedTagsForMessage.remove(tag);
+                                          } else {
+                                            if (!_selectedTagsForMessage
+                                                .contains(tag)) {
+                                              _selectedTagsForMessage.add(tag);
+                                            }
+                                          }
+                                        });
+                                      },
+                                      onLongPress: () =>
+                                          _showEditTagDialog(tag),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              _selectedTagsForMessage.contains(
+                                                tag,
+                                              )
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.primaryContainer
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .surfaceContainerHighest
+                                                    .withOpacity(0.5),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color:
+                                                _selectedTagsForMessage
+                                                    .contains(tag)
+                                                ? Theme.of(context)
+                                                      .colorScheme
+                                                      .primary
+                                                      .withOpacity(0.3)
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .outline
+                                                      .withOpacity(0.2),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.label,
+                                              size: 12,
+                                              color:
+                                                  _selectedTagsForMessage
+                                                      .contains(tag)
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .onPrimaryContainer
+                                                  : Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurface
+                                                        .withOpacity(0.7),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              tag,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color:
+                                                    _selectedTagsForMessage
+                                                        .contains(tag)
+                                                    ? Theme.of(context)
+                                                          .colorScheme
+                                                          .onPrimaryContainer
+                                                    : Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface
+                                                          .withOpacity(0.7),
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              // Create new tag button (only show if under 10 tag limit)
+                              if (_tags.where((tag) => tag != 'All').length <
+                                  10)
+                                GestureDetector(
+                                  onTap: _showCreateTagDialog,
+                                  child: DashedBorder(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.outline.withOpacity(0.6),
+                                    strokeWidth: 1.5,
+                                    borderRadius: 12,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.label,
+                                            size: 12,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                                .withOpacity(0.7),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'New Tag',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withOpacity(0.7),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                      ),
+                    ),
+                  // Tag button
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _isTagExpanded = !_isTagExpanded;
+                        });
+                      },
+                      icon: Icon(
+                        _isTagExpanded ? Icons.expand_more : Icons.expand_less,
+                        size: 18,
+                      ),
+                      label: Text(
+                        _isTagExpanded ? 'Hide tags' : 'Tag message',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ),
+                  // Input box and send button
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: 12,
+                      right: 12,
+                      top: 8,
+                      bottom: MediaQuery.of(context).padding.bottom > 0
+                          ? 4
+                          : 8, // Less padding if safe area already provides space
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        border: Border(
+                          top: BorderSide(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.outline.withOpacity(0.12),
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withOpacity(0.5),
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: TextField(
+                                controller: _messageController,
+                                decoration: InputDecoration(
+                                  hintText: 'Type your message...',
+                                  hintStyle: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface.withOpacity(0.5),
+                                  ),
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 14,
+                                  ),
+                                ),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                                maxLines: null,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _sendMessage(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withOpacity(0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: _sendMessage,
+                                borderRadius: BorderRadius.circular(28),
+                                child: Container(
+                                  width: 56,
+                                  height: 56,
+                                  padding: const EdgeInsets.all(0),
+                                  child: Icon(
+                                    Icons.send_rounded,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
