@@ -1,18 +1,58 @@
-# JotNotes
+# JotMsg
 
 A Flutter note-taking application with tag-based organization, message filtering, and data export/import functionality.
 
 ## Features
 
-- Create and manage notes with multiple tags
-- Filter messages by tags
-- Export and import data via CSV
-- Persistent local storage
-- Tag management (create, edit, delete)
-- Message editing and copying
-- URL detection and opening
-- Smooth scrolling with large message lists
-- Message grouping by day
+### Core Functionality
+
+- **Create Messages**: Type your message in the input box at the bottom and tap the send button to save it. Messages are automatically saved and persist when you reopen the app.
+
+- **Tag Messages**: Tap "Tag message" above the input box to assign tags to your messages. You can select multiple tags per message to organize your notes effectively.
+
+- **Filter by Tags**: Tap any tag at the top filter row to filter messages by that tag. Tap "All" to see all messages. The filter automatically resets to "All" after sending a new message.
+
+- **Message Grouping**: Messages are automatically grouped by day ("Today", "Yesterday", or specific dates) for easy navigation.
+
+- **Persistent Storage**: All messages and tags are saved locally and automatically restored when you reopen the app.
+
+### Tag Management
+
+- **Create New Tags**: In the tag selection area, tap "New Tag" to create custom tags (max 15 characters, up to 10 custom tags total).
+
+- **Edit Tags**: Long-press any tag in the filter row or tag selection area to edit or delete it. The "All" tag cannot be edited or deleted.
+
+- **Manage Message Tags**: Tap the "more options" icon (⋮) on any message to add or remove tags from existing messages.
+
+- **Tag Persistence**: Selected tags for new messages are preserved, so you can quickly tag multiple messages with the same tags.
+
+### Message Actions
+
+- **Delete Messages**: Swipe left on any message to reveal the delete button and remove unwanted messages.
+
+- **Copy Messages**: Tap the copy icon on any message to copy its text to the clipboard.
+
+- **Open Links**: Long-press any message containing a link (starting with `https://` or `http://`) to open it in your browser.
+
+### Data Management
+
+- **Export Data**: Use the menu (⋮) in the top-right corner to export all your messages and tags as a CSV file for backup or transfer.
+
+- **Import Data**: Import messages and tags from a CSV file to restore or merge data from backups.
+
+### User Experience
+
+- **Smooth Scrolling**: Optimized for handling 1000+ messages without lag. Messages are efficiently cached and rendered for smooth scrolling performance.
+
+- **Auto-scroll**: When the app starts or after sending a message, the view automatically scrolls to the latest message at the bottom.
+
+- **Message Animation**: New messages appear with a smooth ease-in animation for visual feedback.
+
+- **First-run Tutorial**: A comprehensive tutorial appears on first launch to guide you through all features.
+
+- **Theme Support**: Supports both light and dark themes that automatically match your system preferences.
+
+- **Compact UI**: Clean, modern interface with compact action buttons and comfortable input positioning.
 
 ## Build Procedure
 
@@ -98,6 +138,30 @@ A Flutter note-taking application with tag-based organization, message filtering
    ```bash
    flutter build linux --release
    ```
+
+### App Icon Setup
+
+1. **Create icon files:**
+   - Create `assets/icon/app_icon.png` (1024x1024 pixels)
+   - Create `assets/icon/app_icon_foreground.png` (1024x1024 pixels) for Android adaptive icon
+   - See `assets/icon/README.md` for detailed requirements
+
+2. **Generate icons:**
+   ```bash
+   flutter pub get
+   flutter pub run flutter_launcher_icons
+   ```
+   This will generate all required icon sizes for all platforms.
+
+3. **Verify iOS icons:**
+   - Icons are generated in `ios/Runner/Assets.xcassets/AppIcon.appiconset/`
+   - If icons don't appear in Xcode or the app, try:
+     ```bash
+     flutter clean
+     cd ios && pod install && cd ..
+     flutter run
+     ```
+   - Or open Xcode and clean build folder: Product → Clean Build Folder (Shift+Cmd+K)
 
 ### Dependencies
 

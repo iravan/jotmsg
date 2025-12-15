@@ -1,0 +1,345 @@
+{
+  "@@locale": "en",
+  "appName": "JotMsg",
+  "@appName": {
+    "description": "The application name"
+  },
+  "welcomeToApp": "Welcome to {appName}!",
+  "@welcomeToApp": {
+    "description": "Welcome message in tutorial",
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "createMessages": "Create Messages",
+  "@createMessages": {
+    "description": "Tutorial item title for creating messages"
+  },
+  "createMessagesDescription": "Type your message in the input box at the bottom and tap the send button to save it.",
+  "@createMessagesDescription": {
+    "description": "Tutorial description for creating messages"
+  },
+  "tagMessages": "Tag Messages",
+  "@tagMessages": {
+    "description": "Tutorial item title for tagging messages"
+  },
+  "tagMessagesDescription": "Tap \"Tag message\" above the input box to assign tags to your messages. You can select multiple tags per message.",
+  "@tagMessagesDescription": {
+    "description": "Tutorial description for tagging messages"
+  },
+  "filterByTags": "Filter by Tags",
+  "@filterByTags": {
+    "description": "Tutorial item title for filtering by tags"
+  },
+  "filterByTagsDescription": "Tap any tag at the top to filter messages. Tap \"All\" to see all messages.",
+  "@filterByTagsDescription": {
+    "description": "Tutorial description for filtering by tags"
+  },
+  "searchMessages": "Search Messages",
+  "@searchMessages": {
+    "description": "Tutorial item title for searching messages"
+  },
+  "searchMessagesDescription": "Tap the search icon in the top-right corner to search through your messages. Search works with tag filters too.",
+  "@searchMessagesDescription": {
+    "description": "Tutorial description for searching messages"
+  },
+  "createNewTags": "Create New Tags",
+  "@createNewTags": {
+    "description": "Tutorial item title for creating new tags"
+  },
+  "createNewTagsDescription": "In the tag selection area, tap \"New Tag\" to create custom tags (max 15 characters, up to 10 tags).",
+  "@createNewTagsDescription": {
+    "description": "Tutorial description for creating new tags"
+  },
+  "editTags": "Edit Tags",
+  "@editTags": {
+    "description": "Tutorial item title for editing tags"
+  },
+  "editTagsDescription": "Long-press any tag in the filter row or tag selection area to edit or delete it.",
+  "@editTagsDescription": {
+    "description": "Tutorial description for editing tags"
+  },
+  "deleteMessages": "Delete Messages",
+  "@deleteMessages": {
+    "description": "Tutorial item title for deleting messages"
+  },
+  "deleteMessagesDescription": "Swipe left on any message to reveal the delete button.",
+  "@deleteMessagesDescription": {
+    "description": "Tutorial description for deleting messages"
+  },
+  "copyMessages": "Copy Messages",
+  "@copyMessages": {
+    "description": "Tutorial item title for copying messages"
+  },
+  "copyMessagesDescription": "Tap the copy icon on any message to copy its text to the clipboard.",
+  "@copyMessagesDescription": {
+    "description": "Tutorial description for copying messages"
+  },
+  "openLinks": "Open Links",
+  "@openLinks": {
+    "description": "Tutorial item title for opening links"
+  },
+  "openLinksDescription": "Long-press any message containing a link (https:// or http://) to open it in your browser.",
+  "@openLinksDescription": {
+    "description": "Tutorial description for opening links"
+  },
+  "exportImport": "Export & Import",
+  "@exportImport": {
+    "description": "Tutorial item title for export and import"
+  },
+  "exportImportDescription": "Use the menu (⋮) in the top-right corner to export your data as CSV or import from a CSV file.",
+  "@exportImportDescription": {
+    "description": "Tutorial description for export and import"
+  },
+  "manageMessageTags": "Manage Message Tags",
+  "@manageMessageTags": {
+    "description": "Tutorial item title for managing message tags"
+  },
+  "manageMessageTagsDescription": "Tap the \"more options\" icon (⋮) on any message to add or remove tags from it.",
+  "@manageMessageTagsDescription": {
+    "description": "Tutorial description for managing message tags"
+  },
+  "gotIt": "Got it!",
+  "@gotIt": {
+    "description": "Button text to dismiss tutorial"
+  },
+  "searchMessagesHint": "Search messages...",
+  "@searchMessagesHint": {
+    "description": "Hint text for search input field"
+  },
+  "helpTutorial": "Help & Tutorial",
+  "@helpTutorial": {
+    "description": "Menu item for help and tutorial"
+  },
+  "exportData": "Export Data",
+  "@exportData": {
+    "description": "Menu item for exporting data"
+  },
+  "importData": "Import Data",
+  "@importData": {
+    "description": "Menu item for importing data"
+  },
+  "noMessagesYet": "No messages yet. Start typing!",
+  "@noMessagesYet": {
+    "description": "Empty state message when there are no messages"
+  },
+  "selectTags": "Select tags:",
+  "@selectTags": {
+    "description": "Label for tag selection area"
+  },
+  "newTag": "New Tag",
+  "@newTag": {
+    "description": "Button text to create a new tag"
+  },
+  "tagMessage": "Tag message",
+  "@tagMessage": {
+    "description": "Button text to expand tag selection"
+  },
+  "hideTags": "Hide tags",
+  "@hideTags": {
+    "description": "Button text to collapse tag selection"
+  },
+  "typeYourMessage": "Type your message...",
+  "@typeYourMessage": {
+    "description": "Hint text for message input field"
+  },
+  "manageTags": "Manage Tags",
+  "@manageTags": {
+    "description": "Dialog title for managing tags on a message"
+  },
+  "edit": "Edit",
+  "@edit": {
+    "description": "Button text to edit a message"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button text to cancel an action"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button text to save changes"
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Button text to delete something"
+  },
+  "editMessage": "Edit Message",
+  "@editMessage": {
+    "description": "Dialog title for editing a message"
+  },
+  "editYourMessage": "Edit your message...",
+  "@editYourMessage": {
+    "description": "Hint text for editing message input"
+  },
+  "messageUpdated": "Message updated",
+  "@messageUpdated": {
+    "description": "Success message when message is updated"
+  },
+  "messageCannotBeEmpty": "Message cannot be empty",
+  "@messageCannotBeEmpty": {
+    "description": "Error message when trying to save empty message"
+  },
+  "createNewTag": "Create New Tag",
+  "@createNewTag": {
+    "description": "Dialog title for creating a new tag"
+  },
+  "enterTagName": "Enter tag name (max 15 characters)",
+  "@enterTagName": {
+    "description": "Hint text for tag name input"
+  },
+  "maximumTagsAllowed": "Maximum of 10 tags allowed",
+  "@maximumTagsAllowed": {
+    "description": "Error message when trying to create more than 10 tags"
+  },
+  "create": "Create",
+  "@create": {
+    "description": "Button text to create something"
+  },
+  "editTag": "Edit Tag",
+  "@editTag": {
+    "description": "Dialog title for editing a tag"
+  },
+  "deleteTag": "Delete Tag",
+  "@deleteTag": {
+    "description": "Dialog title for deleting a tag"
+  },
+  "deleteTagConfirmation": "Are you sure you want to delete \"{tag}\"? This will remove the tag from all messages.",
+  "@deleteTagConfirmation": {
+    "description": "Confirmation message when deleting a tag",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDeleted": "Tag \"{tag}\" deleted",
+  "@tagDeleted": {
+    "description": "Success message when tag is deleted",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "messageCopiedToClipboard": "Message copied to clipboard",
+  "@messageCopiedToClipboard": {
+    "description": "Success message when message is copied"
+  },
+  "couldNotOpenUrl": "Could not open {url}",
+  "@couldNotOpenUrl": {
+    "description": "Error message when URL cannot be opened",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "errorOpeningLink": "Error opening link: {error}",
+  "@errorOpeningLink": {
+    "description": "Error message when opening link fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Today",
+  "@today": {
+    "description": "Label for today's date"
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "Label for yesterday's date"
+  },
+  "exportSuccess": "Data exported successfully!",
+  "@exportSuccess": {
+    "description": "Success message when data is exported"
+  },
+  "exportFailed": "Export failed: {error}",
+  "@exportFailed": {
+    "description": "Error message when export fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAppExport": "Save {appName} Export",
+  "@saveAppExport": {
+    "description": "Dialog title for saving export file",
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "csvFileEmpty": "CSV file is empty",
+  "@csvFileEmpty": {
+    "description": "Error message when CSV file is empty"
+  },
+  "importDataTitle": "Import Data",
+  "@importDataTitle": {
+    "description": "Dialog title for importing data"
+  },
+  "importDataConfirmation": "This will replace all current messages and tags. Are you sure you want to continue?",
+  "@importDataConfirmation": {
+    "description": "Confirmation message before importing data"
+  },
+  "import": "Import",
+  "@import": {
+    "description": "Button text to import data"
+  },
+  "onlyFirstTagsImported": "Only first 10 tags imported (maximum limit)",
+  "@onlyFirstTagsImported": {
+    "description": "Warning message when more than 10 tags are imported"
+  },
+  "dataImportedSuccessfully": "Data imported successfully! ({count} messages)",
+  "@dataImportedSuccessfully": {
+    "description": "Success message when data is imported",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailed": "Import failed: {error}",
+  "@importFailed": {
+    "description": "Error message when import fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "all": "All",
+  "@all": {
+    "description": "Tag name for showing all messages"
+  },
+  "work": "Work",
+  "@work": {
+    "description": "Default tag name"
+  },
+  "personal": "Personal",
+  "@personal": {
+    "description": "Default tag name"
+  },
+  "ideas": "Ideas",
+  "@ideas": {
+    "description": "Default tag name"
+  },
+  "health": "Health",
+  "@health": {
+    "description": "Default tag name"
+  },
+  "finance": "Finance",
+  "@finance": {
+    "description": "Default tag name"
+  },
+  "other": "Other",
+  "@other": {
+    "description": "Default tag name"
+  }
+}
+

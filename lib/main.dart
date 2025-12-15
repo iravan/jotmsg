@@ -3,11 +3,16 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+
+// App constants - will be replaced with localization
+const String appName = 'JotMsg';
 
 class DashedBorderPainter extends CustomPainter {
   final Color color;
@@ -116,12 +121,41 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Icon colors: Blue theme to match app icon
+    const primaryColor = Color(0xFF2196F3); // Material Blue
+    const secondaryColor = Color(0xFF64B5F6); // Light Blue
+
+    // Light theme
+    final lightColorScheme = ColorScheme.fromSeed(
+      seedColor: primaryColor,
+      primary: primaryColor,
+      secondary: secondaryColor,
+      brightness: Brightness.light,
+    );
+
+    // Dark theme with adjusted colors
+    final darkColorScheme = ColorScheme.fromSeed(
+      seedColor: primaryColor,
+      primary: primaryColor,
+      secondary: secondaryColor,
+      brightness: Brightness.dark,
+    );
+
     return MaterialApp(
-      title: 'JotNotes',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      title: appName,
+      theme: ThemeData(colorScheme: lightColorScheme, useMaterial3: true),
+      darkTheme: ThemeData(colorScheme: darkColorScheme, useMaterial3: true),
+      themeMode: ThemeMode.system,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('en', ''), // English
+        // Add more locales here as needed
+      ],
       home: const MyHomePage(),
     );
   }
@@ -217,6 +251,7 @@ class _ListItem {
 
 class _MyHomePageState extends State<MyHomePage> {
   final TextEditingController _messageController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ScrollController _filterScrollController = ScrollController();
   final List<Message> _messages = [];
@@ -230,6 +265,9 @@ class _MyHomePageState extends State<MyHomePage> {
     'Other',
   ];
   String _selectedTag = 'All';
+
+  // Helper to get localized "All" tag for comparison
+  String get _allTagKey => 'All'; // Keep as constant for storage/comparison
   bool _isTagExpanded = false;
   List<String> _selectedTagsForMessage = [];
   List<_ListItem>? _cachedListItems;
@@ -237,6 +275,8 @@ class _MyHomePageState extends State<MyHomePage> {
   bool _isFlashingAll = false;
   bool _isScrolled = false;
   double _scrollOffset = 0.0;
+  bool _showTutorial = false;
+  bool _isSearchExpanded = false;
 
   @override
   void initState() {
@@ -263,6 +303,7 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   void dispose() {
     _messageController.dispose();
+    _searchController.dispose();
     _scrollController.dispose();
     _filterScrollController.dispose();
     super.dispose();
@@ -303,6 +344,35 @@ class _MyHomePageState extends State<MyHomePage> {
       });
     }
 
+    // Load last selected tags for message
+    final selectedTagsJson = prefs.getString('selectedTagsForMessage');
+    if (selectedTagsJson != null) {
+      final List<dynamic> selectedTagsList = json.decode(selectedTagsJson);
+      setState(() {
+        _selectedTagsForMessage.clear();
+        _selectedTagsForMessage.addAll(
+          selectedTagsList.map((tag) => tag as String),
+        );
+        // Remove any tags that no longer exist
+        _selectedTagsForMessage.removeWhere((tag) => !_tags.contains(tag));
+      });
+    }
+
+    // Check if this is the first run
+    final isFirstRun = prefs.getBool('isFirstRun');
+    if (isFirstRun == null || isFirstRun == true) {
+      // Mark as not first run
+      await prefs.setBool('isFirstRun', false);
+      // Show tutorial after a short delay
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _showTutorial = true;
+          });
+        }
+      });
+    }
+
     // Scroll to bottom (latest messages) after data is loaded
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
@@ -321,6 +391,10 @@ class _MyHomePageState extends State<MyHomePage> {
     // Save tags
     final tagsJson = json.encode(_tags);
     await prefs.setString('tags', tagsJson);
+
+    // Save selected tags for message
+    final selectedTagsJson = json.encode(_selectedTagsForMessage);
+    await prefs.setString('selectedTagsForMessage', selectedTagsJson);
   }
 
   void _sendMessage() {
@@ -341,7 +415,7 @@ class _MyHomePageState extends State<MyHomePage> {
         ),
       );
       _messageController.clear();
-      _selectedTagsForMessage.clear();
+      // Don't clear selected tags - keep them for next message
       _isTagExpanded = false;
       _selectedTag = 'All'; // Reset filter to "All" after sending
       _animatingMessageId = newMessageId; // Set message to animate
@@ -445,28 +519,24 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _copyMessage(String messageText) {
     Clipboard.setData(ClipboardData(text: messageText));
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Message copied to clipboard'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.messageCopiedToClipboard),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
   String? _extractUrl(String text) {
-    // Regex pattern to match URLs (http, https, www, etc.)
+    // Regex pattern to match URLs that start with https:// or http://
     final urlPattern = RegExp(
-      r'(?:(?:https?|ftp):\/\/)?(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)',
+      r'(?:https?:\/\/)[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)',
       caseSensitive: false,
     );
     final match = urlPattern.firstMatch(text);
     if (match != null) {
-      String url = match.group(0)!;
-      // Add http:// if no protocol is specified
-      if (!url.startsWith('http://') && !url.startsWith('https://')) {
-        url = 'https://$url';
-      }
-      return url;
+      return match.group(0)!;
     }
     return null;
   }
@@ -847,10 +917,22 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   List<Message> get _filteredMessages {
-    if (_selectedTag == 'All') {
-      return _messages;
+    List<Message> filtered = _messages;
+
+    // Filter by tag
+    if (_selectedTag != 'All') {
+      filtered = filtered.where((m) => m.tags.contains(_selectedTag)).toList();
     }
-    return _messages.where((m) => m.tags.contains(_selectedTag)).toList();
+
+    // Filter by search query
+    final searchQuery = _searchController.text.trim().toLowerCase();
+    if (searchQuery.isNotEmpty) {
+      filtered = filtered
+          .where((m) => m.text.toLowerCase().contains(searchQuery))
+          .toList();
+    }
+
+    return filtered;
   }
 
   String _formatDate(DateTime date) {
@@ -1013,13 +1095,13 @@ class _MyHomePageState extends State<MyHomePage> {
         final tempDir = await getTemporaryDirectory();
         final file = File('${tempDir.path}/$fileName');
         await file.writeAsString(csvString);
-        await Share.shareXFiles([XFile(file.path)], text: 'JotNotes Export');
+        await Share.shareXFiles([XFile(file.path)], text: '$appName Export');
       } else {
         // For desktop/web, save to downloads or documents
         String? outputPath;
         if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
           outputPath = await FilePicker.platform.saveFile(
-            dialogTitle: 'Save JotNotes Export',
+            dialogTitle: 'Save $appName Export',
             fileName: fileName,
             type: FileType.custom,
             allowedExtensions: ['csv'],
@@ -1257,11 +1339,65 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Show tutorial dialog if needed
+    if (_showTutorial) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showTutorialDialog();
+      });
+    }
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('JotNotes'),
+        title: _isSearchExpanded
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText:
+                      AppLocalizations.of(context)?.searchMessagesHint ??
+                      'Search messages...',
+                  hintStyle: TextStyle(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withOpacity(0.5),
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    _updateCachedListItems();
+                  });
+                },
+              )
+            : const Text(appName),
         actions: [
+          if (_isSearchExpanded)
+            IconButton(
+              icon: const Icon(Icons.clear),
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                setState(() {
+                  _isSearchExpanded = false;
+                  _searchController.clear();
+                  _updateCachedListItems();
+                });
+              },
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.search),
+              onPressed: () {
+                setState(() {
+                  _isSearchExpanded = true;
+                });
+              },
+            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -1269,16 +1405,34 @@ class _MyHomePageState extends State<MyHomePage> {
                 _exportData();
               } else if (value == 'import') {
                 _importData();
+              } else if (value == 'help') {
+                _showTutorialDialog();
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'help',
+                child: Row(
+                  children: [
+                    Icon(Icons.help_outline),
+                    SizedBox(width: 8),
+                    Text(
+                      AppLocalizations.of(context)?.helpTutorial ??
+                          'Help & Tutorial',
+                    ),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
               const PopupMenuItem(
                 value: 'export',
                 child: Row(
                   children: [
                     Icon(Icons.upload_file),
                     SizedBox(width: 8),
-                    Text('Export Data'),
+                    Text(
+                      AppLocalizations.of(context)?.exportData ?? 'Export Data',
+                    ),
                   ],
                 ),
               ),
@@ -1288,7 +1442,9 @@ class _MyHomePageState extends State<MyHomePage> {
                   children: [
                     Icon(Icons.download),
                     SizedBox(width: 8),
-                    Text('Import Data'),
+                    Text(
+                      AppLocalizations.of(context)?.importData ?? 'Import Data',
+                    ),
                   ],
                 ),
               ),
@@ -1538,22 +1694,22 @@ class _MyHomePageState extends State<MyHomePage> {
                                             IconButton(
                                               icon: const Icon(
                                                 Icons.copy,
-                                                size: 18,
+                                                size: 16,
                                               ),
                                               onPressed: () =>
                                                   _copyMessage(message.text),
                                               tooltip: 'Copy message',
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(
-                                                minWidth: 32,
-                                                minHeight: 32,
+                                                minWidth: 24,
+                                                minHeight: 24,
                                               ),
-                                              iconSize: 18,
+                                              iconSize: 16,
                                             ),
                                             PopupMenuButton<String>(
                                               icon: const Icon(
                                                 Icons.more_vert,
-                                                size: 18,
+                                                size: 16,
                                               ),
                                               onSelected: (value) {
                                                 if (value == 'edit') {
@@ -1569,10 +1725,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                               },
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(
-                                                minWidth: 32,
-                                                minHeight: 32,
+                                                minWidth: 24,
+                                                minHeight: 24,
                                               ),
-                                              iconSize: 18,
+                                              iconSize: 16,
                                               itemBuilder: (context) => [
                                                 const PopupMenuItem(
                                                   value: 'edit',
@@ -1696,6 +1852,19 @@ class _MyHomePageState extends State<MyHomePage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Border line at top of tag/input row
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.outline.withOpacity(0.12),
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                  ),
                   // Expandable tag selection row
                   if (_isTagExpanded)
                     Container(
@@ -1771,6 +1940,8 @@ class _MyHomePageState extends State<MyHomePage> {
                                               _selectedTagsForMessage.add(tag);
                                             }
                                           }
+                                          // Save selected tags immediately to persist selection
+                                          _saveData();
                                         });
                                       },
                                       onLongPress: () =>
@@ -1947,14 +2118,6 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: Theme.of(context).colorScheme.surface,
-                        border: Border(
-                          top: BorderSide(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.outline.withOpacity(0.12),
-                            width: 1,
-                          ),
-                        ),
                       ),
                       child: Row(
                         children: [
@@ -1967,6 +2130,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                     .withOpacity(0.5),
                                 borderRadius: BorderRadius.circular(24),
                               ),
+                              constraints: const BoxConstraints(minHeight: 48),
                               child: TextField(
                                 controller: _messageController,
                                 decoration: InputDecoration(
@@ -2015,10 +2179,10 @@ class _MyHomePageState extends State<MyHomePage> {
                               color: Colors.transparent,
                               child: InkWell(
                                 onTap: _sendMessage,
-                                borderRadius: BorderRadius.circular(28),
+                                borderRadius: BorderRadius.circular(24),
                                 child: Container(
-                                  width: 56,
-                                  height: 56,
+                                  width: 48,
+                                  height: 48,
                                   padding: const EdgeInsets.all(0),
                                   child: Icon(
                                     Icons.send_rounded,
@@ -2041,6 +2205,214 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showTutorialDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.school,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 28,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Welcome to $appName!',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTutorialItem(
+                          context,
+                          Icons.edit,
+                          'Create Messages',
+                          'Type your message in the input box at the bottom and tap the send button to save it.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.label,
+                          'Tag Messages',
+                          'Tap "Tag message" above the input box to assign tags to your messages. You can select multiple tags per message.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.filter_list,
+                          'Filter by Tags',
+                          'Tap any tag at the top to filter messages. Tap "All" to see all messages.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.search,
+                          'Search Messages',
+                          'Tap the search icon in the top-right corner to search through your messages. Search works with tag filters too.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.add_circle_outline,
+                          'Create New Tags',
+                          'In the tag selection area, tap "New Tag" to create custom tags (max 15 characters, up to 10 tags).',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.edit_note,
+                          'Edit Tags',
+                          'Long-press any tag in the filter row or tag selection area to edit or delete it.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.swipe_left,
+                          'Delete Messages',
+                          'Swipe left on any message to reveal the delete button.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.content_copy,
+                          'Copy Messages',
+                          'Tap the copy icon on any message to copy its text to the clipboard.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.link,
+                          'Open Links',
+                          'Long-press any message containing a link (https:// or http://) to open it in your browser.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.upload_file,
+                          'Export & Import',
+                          'Use the menu (⋮) in the top-right corner to export your data as CSV or import from a CSV file.',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.label_outline,
+                          'Manage Message Tags',
+                          'Tap the "more options" icon (⋮) on any message to add or remove tags from it.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _showTutorial = false;
+                      });
+                      Navigator.of(context).pop();
+                    },
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: Text(
+                      'Got it!',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTutorialItem(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String description,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Theme.of(
+              context,
+            ).colorScheme.primaryContainer.withOpacity(0.3),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                description,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withOpacity(0.7),
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
