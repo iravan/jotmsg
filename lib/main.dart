@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:jotnotes/l10n/app_localizations.dart';
 
 // App constants - will be replaced with localization
 const String appName = 'JotMsg';
@@ -146,7 +146,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(colorScheme: lightColorScheme, useMaterial3: true),
       darkTheme: ThemeData(colorScheme: darkColorScheme, useMaterial3: true),
       themeMode: ThemeMode.system,
-      localizationsDelegates: const [
+      localizationsDelegates: [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -265,9 +265,6 @@ class _MyHomePageState extends State<MyHomePage> {
     'Other',
   ];
   String _selectedTag = 'All';
-
-  // Helper to get localized "All" tag for comparison
-  String get _allTagKey => 'All'; // Keep as constant for storage/comparison
   bool _isTagExpanded = false;
   List<String> _selectedTagsForMessage = [];
   List<_ListItem>? _cachedListItems;
@@ -1409,46 +1406,42 @@ class _MyHomePageState extends State<MyHomePage> {
                 _showTutorialDialog();
               }
             },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'help',
-                child: Row(
-                  children: [
-                    Icon(Icons.help_outline),
-                    SizedBox(width: 8),
-                    Text(
-                      AppLocalizations.of(context)?.helpTutorial ??
-                          'Help & Tutorial',
-                    ),
-                  ],
+            itemBuilder: (context) {
+              final l10n = AppLocalizations.of(context);
+              return [
+                PopupMenuItem(
+                  value: 'help',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.help_outline),
+                      const SizedBox(width: 8),
+                      Text(l10n?.helpTutorial ?? 'Help & Tutorial'),
+                    ],
+                  ),
                 ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'export',
-                child: Row(
-                  children: [
-                    Icon(Icons.upload_file),
-                    SizedBox(width: 8),
-                    Text(
-                      AppLocalizations.of(context)?.exportData ?? 'Export Data',
-                    ),
-                  ],
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'export',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.upload_file),
+                      const SizedBox(width: 8),
+                      Text(l10n?.exportData ?? 'Export Data'),
+                    ],
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'import',
-                child: Row(
-                  children: [
-                    Icon(Icons.download),
-                    SizedBox(width: 8),
-                    Text(
-                      AppLocalizations.of(context)?.importData ?? 'Import Data',
-                    ),
-                  ],
+                PopupMenuItem(
+                  value: 'import',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.download),
+                      const SizedBox(width: 8),
+                      Text(l10n?.importData ?? 'Import Data'),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ];
+            },
           ),
         ],
       ),
