@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:jotnotes/l10n/app_localizations.dart';
+import 'package:jotmsg/l10n/app_localizations.dart';
 
 // App constants - will be replaced with localization
 const String appName = 'JotMsg';
@@ -1060,7 +1060,7 @@ class _MyHomePageState extends State<MyHomePage> {
           .toIso8601String()
           .replaceAll(':', '-')
           .split('.')[0];
-      final fileName = 'jotnotes_export_$timestamp.csv';
+      final fileName = 'jotmsg_export_$timestamp.csv';
 
       // Build CSV content
       final csvBuffer = StringBuffer();

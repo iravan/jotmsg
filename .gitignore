@@ -40,13 +40,60 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
-/android
-/ios
-/macos
-/web
-/linux
-/windows
+# Android related
+/android/app/build/
+/android/build/
+/android/.gradle/
+/android/local.properties
+/android/.idea/
+/android/*.iml
+/android/.cxx/
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+/android/.flutter-plugins
+/android/.flutter-plugins-dependencies
+/android/key.properties
+/android/app/key.properties
+
+# iOS related
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/ephemeral/
+/ios/Flutter/app.flx
+/ios/Flutter/app.zip
+/ios/Flutter/flutter_assets/
+/ios/Flutter/flutter_export_environment.sh
+/ios/ServiceDefinitions.json
+/ios/Runner/GeneratedPluginRegistrant.*
+/ios/Pods/
+/ios/.symlinks/
+/ios/Flutter/.last_build_id
+/ios/Runner.xcworkspace/xcuserdata/
+/ios/Runner.xcodeproj/xcuserdata/
+/ios/Runner.xcodeproj/project.xcworkspace/xcuserdata/
+/ios/.flutter-plugins
+/ios/.flutter-plugins-dependencies
+/ios/Podfile.lock
+/ios/DerivedData/
+
+# macOS related
+/macos/Flutter/Flutter.framework
+/macos/Flutter/Flutter.podspec
+/macos/Flutter/GeneratedPluginRegistrant.swift
+/macos/Flutter/ephemeral/
+/macos/.flutter-plugins
+/macos/.flutter-plugins-dependencies
+
+# Web related
+/web/
+
+# Linux related
+/linux/
+
+# Windows related
+/windows/
 
 
 # Coverage
