@@ -104,15 +104,206 @@ A Flutter note-taking application with tag-based organization, message filtering
 
 ##### iOS
 
-1. **Build iOS app:**
+###### Prerequisites
+
+1. **Apple Developer Account**
+   - You need an active Apple Developer Program membership ($99/year)
+   - Sign up at [developer.apple.com](https://developer.apple.com/programs/)
+
+2. **Xcode**
+   - Install Xcode from the Mac App Store
+   - Open Xcode and accept the license agreement
+   - Install additional components when prompted
+
+3. **Certificates and Profiles**
+   - Xcode can automatically manage signing, but you may need to:
+     - Add your Apple ID in Xcode → Settings → Accounts
+     - Create an App ID in [App Store Connect](https://appstoreconnect.apple.com)
+     - Ensure your device is registered (for testing)
+
+###### Building for App Store
+
+1. **Update Version and Build Number**
+   - Edit `pubspec.yaml`:
+     ```yaml
+     version: 1.0.0+1  # Format: version+buildNumber
+     ```
+   - Or specify during build:
+     ```bash
+     flutter build ios --release --build-name=1.0.0 --build-number=1
+     ```
+
+2. **Build iOS Release:**
    ```bash
    flutter build ios --release
    ```
-   Note: iOS builds require Xcode and a Mac. Open the generated Xcode project:
+   This creates the iOS build files in `ios/` directory.
+
+3. **Open in Xcode:**
    ```bash
    open ios/Runner.xcworkspace
    ```
-   Then build and archive from Xcode.
+   ⚠️ **Important**: Always open `.xcworkspace`, not `.xcodeproj`
+
+4. **Configure Signing & Capabilities:**
+   - In Xcode, select the **Runner** project in the navigator
+   - Select the **Runner** target
+   - Go to **Signing & Capabilities** tab
+   - Select your **Team** (your Apple Developer account)
+   - Xcode will automatically create/select provisioning profiles
+   - Ensure **"Automatically manage signing"** is checked
+
+5. **Configure App Information:**
+   - In **General** tab:
+     - **Display Name**: Your app name (e.g., "JotMsg")
+     - **Bundle Identifier**: Must match your App Store Connect app ID
+     - **Version**: Should match `pubspec.yaml` version
+     - **Build**: Should match build number
+   - In **Info** tab, verify:
+     - **Bundle display name**
+     - **Bundle identifier**
+     - **Minimum iOS version** (recommended: iOS 12.0 or higher)
+
+6. **Create Archive:**
+   - In Xcode menu: **Product → Destination → Any iOS Device** (or Generic iOS Device)
+   - **Product → Archive**
+   - Wait for the archive to complete (may take several minutes)
+   - The **Organizer** window will open automatically
+
+7. **Upload to App Store Connect:**
+   - In the Organizer window, select your archive
+   - Click **Distribute App**
+   - Choose **App Store Connect**
+   - Click **Next**
+   - Select **Upload** (not Export)
+   - Click **Next**
+   - Review the app information
+   - Click **Upload**
+   - Wait for the upload to complete (may take 10-30 minutes)
+
+8. **Find Your Build in App Store Connect:**
+   - Go to [App Store Connect](https://appstoreconnect.apple.com)
+   - Navigate to **My Apps** → Select your app
+   - **Processing Time**: Builds typically take **10-60 minutes** to process after upload
+   - **Where to Look**:
+     - **TestFlight** tab → **iOS Builds** section (for TestFlight testing)
+     - **App Store** tab → **App Store** section → **Build** dropdown (for App Store submission)
+   - **Build Status**:
+     - **Processing**: Build is still being processed (wait longer)
+     - **Invalid**: Build failed processing (check email for details)
+     - **Ready to Submit**: Build is ready to use
+   
+9. **If Build Doesn't Appear:**
+   
+   **Check Processing Status:**
+   - Wait at least 30-60 minutes after upload
+   - Check your email for notifications from Apple
+   - In App Store Connect, go to **Activity** tab to see processing status
+   
+   **Common Issues:**
+   
+   a. **Build Still Processing:**
+      - Status shows "Processing" in TestFlight or Activity tab
+      - Solution: Wait longer (can take up to 2 hours in rare cases)
+      - You'll receive an email when processing completes
+   
+   b. **Build Failed/Invalid:**
+      - Check **Activity** tab for error messages
+      - Check your email for detailed error information
+      - Common causes:
+        - Missing required app icons
+        - Missing privacy descriptions (if using sensitive APIs)
+        - Code signing issues
+        - Invalid bundle identifier
+        - Minimum iOS version too low
+   
+   c. **Version/Build Number Mismatch:**
+      - Ensure the version in `pubspec.yaml` matches what you uploaded
+      - In App Store Connect: **App Information** → Check version number
+      - Build number must be unique and incrementing
+      - Solution: Update version in `pubspec.yaml` and rebuild:
+        ```bash
+        # Update version in pubspec.yaml (e.g., 1.0.0+2)
+        flutter build ios --release --build-name=1.0.0 --build-number=2
+        # Then archive and upload again
+        ```
+   
+   d. **Wrong App Selected:**
+      - Verify you're looking at the correct app in App Store Connect
+      - Check bundle identifier matches your app
+   
+   e. **Build Not Associated with Version:**
+      - In App Store Connect, go to **App Store** tab
+      - Click **+ Version or Platform** if no version exists
+      - Create a new version and select your build from the dropdown
+   
+   f. **TestFlight vs App Store:**
+      - TestFlight builds appear in **TestFlight** tab
+      - App Store builds appear in **App Store** tab → **Build** dropdown
+      - Make sure you're checking the correct tab
+
+10. **Submit for Review (Once Build Appears):**
+    - Once build shows as "Ready to Submit" or appears in the build dropdown:
+      - Fill in app information (description, screenshots, keywords, etc.)
+      - Select the build version from dropdown
+      - Answer App Review questions
+      - Add any required compliance information
+      - Click **Submit for Review**
+
+###### Alternative: Using Command Line (Fastlane)
+
+If you have Fastlane set up, you can automate the process:
+
+```bash
+# Install Fastlane (if not already installed)
+sudo gem install fastlane
+
+# Navigate to ios directory
+cd ios
+
+# Initialize Fastlane (first time only)
+fastlane init
+
+# Build and upload
+fastlane beta  # or fastlane release
+```
+
+###### Troubleshooting iOS Builds
+
+1. **Code Signing Errors:**
+   ```bash
+   # Clean build
+   flutter clean
+   cd ios
+   pod deintegrate
+   pod install
+   cd ..
+   flutter pub get
+   ```
+
+2. **Pod Installation Issues:**
+   ```bash
+   cd ios
+   pod repo update
+   pod install
+   cd ..
+   ```
+
+3. **Build Errors:**
+   - Ensure you're using `.xcworkspace`, not `.xcodeproj`
+   - Check that all dependencies are compatible with your iOS deployment target
+   - Verify your Xcode version is up to date
+
+4. **Upload Failures:**
+   - Check your internet connection
+   - Verify your Apple ID has the correct permissions
+   - Ensure your app's bundle ID matches App Store Connect
+   - Check that your certificates haven't expired
+
+5. **Archive Not Appearing:**
+   - Ensure you selected "Any iOS Device" as the destination
+   - Check that the build succeeded without errors
+   - Try Product → Clean Build Folder (Shift+Cmd+K) and rebuild
 
 ##### Web
 
