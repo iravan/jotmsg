@@ -116,28 +116,280 @@ void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class ColorWheel extends StatefulWidget {
+  final double hue;
+  final double saturation;
+  final double value;
+  final Function(double hue, double saturation, double value) onColorChanged;
+
+  const ColorWheel({
+    super.key,
+    required this.hue,
+    required this.saturation,
+    required this.value,
+    required this.onColorChanged,
+  });
+
+  @override
+  State<ColorWheel> createState() => _ColorWheelState();
+}
+
+class _ColorWheelState extends State<ColorWheel> {
+  late double _hue;
+  late double _saturation;
+  bool _isDragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hue = widget.hue;
+    _saturation = widget.saturation;
+  }
+
+  @override
+  void didUpdateWidget(ColorWheel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hue != widget.hue ||
+        oldWidget.saturation != widget.saturation) {
+      _hue = widget.hue;
+      _saturation = widget.saturation;
+    }
+  }
+
+  void _handlePanUpdate(DragUpdateDetails details) {
+    final RenderBox box = context.findRenderObject() as RenderBox;
+    final Offset localPosition = box.globalToLocal(details.globalPosition);
+    final Size size = box.size;
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final Offset offset = localPosition - center;
+    final double distance = offset.distance;
+    final double radius = size.width / 2;
+
+    if (distance <= radius) {
+      setState(() {
+        _saturation = (distance / radius).clamp(0.0, 1.0);
+        _hue =
+            (math.atan2(offset.dy, offset.dx) + math.pi) / (2 * math.pi) * 360;
+        widget.onColorChanged(_hue, _saturation, widget.value);
+      });
+    }
+  }
+
+  void _handlePanStart(DragStartDetails details) {
+    setState(() {
+      _isDragging = true;
+    });
+    _handlePanUpdate(
+      DragUpdateDetails(
+        globalPosition: details.globalPosition,
+        localPosition: details.localPosition,
+      ),
+    );
+  }
+
+  void _handlePanEnd(DragEndDetails details) {
+    setState(() {
+      _isDragging = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Icon colors: Blue theme to match app icon
-    const primaryColor = Color(0xFF2196F3); // Material Blue
-    const secondaryColor = Color(0xFF64B5F6); // Light Blue
+    return GestureDetector(
+      onPanStart: _handlePanStart,
+      onPanUpdate: _handlePanUpdate,
+      onPanEnd: _handlePanEnd,
+      onTapDown: (details) {
+        final RenderBox box = context.findRenderObject() as RenderBox;
+        final Offset localPosition = box.globalToLocal(details.globalPosition);
+        final Size size = box.size;
+        final Offset center = Offset(size.width / 2, size.height / 2);
+        final Offset offset = localPosition - center;
+        final double distance = offset.distance;
+        final double radius = size.width / 2;
 
+        if (distance <= radius) {
+          setState(() {
+            _saturation = (distance / radius).clamp(0.0, 1.0);
+            _hue =
+                (math.atan2(offset.dy, offset.dx) + math.pi) /
+                (2 * math.pi) *
+                360;
+            widget.onColorChanged(_hue, _saturation, widget.value);
+          });
+        }
+      },
+      child: CustomPaint(
+        painter: ColorWheelPainter(
+          hue: _hue,
+          saturation: _saturation,
+          value: widget.value,
+          isDragging: _isDragging,
+        ),
+        child: Container(),
+      ),
+    );
+  }
+}
+
+class ColorWheelPainter extends CustomPainter {
+  final double hue;
+  final double saturation;
+  final double value;
+  final bool isDragging;
+
+  ColorWheelPainter({
+    required this.hue,
+    required this.saturation,
+    required this.value,
+    required this.isDragging,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double radius = size.width / 2;
+    final Offset center = Offset(size.width / 2, size.height / 2);
+
+    // Draw color wheel using sectors - optimized version
+    for (double angle = 0; angle < 360; angle += 3) {
+      final double startRadian = angle * math.pi / 180;
+      final double endRadian = (angle + 3) * math.pi / 180;
+      final double h = angle;
+
+      // Draw radial gradient for saturation - fewer iterations for performance
+      for (double s = 0; s <= 1.0; s += 0.08) {
+        final double startDistance = s * radius;
+        final double endDistance = ((s + 0.08).clamp(0.0, 1.0)) * radius;
+
+        if (startDistance >= endDistance) continue;
+
+        final Path path = Path()
+          ..moveTo(
+            center.dx + startDistance * math.cos(startRadian),
+            center.dy + startDistance * math.sin(startRadian),
+          )
+          ..lineTo(
+            center.dx + endDistance * math.cos(startRadian),
+            center.dy + endDistance * math.sin(startRadian),
+          )
+          ..lineTo(
+            center.dx + endDistance * math.cos(endRadian),
+            center.dy + endDistance * math.sin(endRadian),
+          )
+          ..lineTo(
+            center.dx + startDistance * math.cos(endRadian),
+            center.dy + startDistance * math.sin(endRadian),
+          )
+          ..close();
+
+        final Color color = HSVColor.fromAHSV(1.0, h, s, value).toColor();
+        final Paint paint = Paint()
+          ..color = color
+          ..style = PaintingStyle.fill;
+
+        canvas.drawPath(path, paint);
+      }
+    }
+
+    // Draw center white circle
+    final Paint centerPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, 10, centerPaint);
+
+    // Draw border around color wheel
+    final Paint borderPaint = Paint()
+      ..color = Colors.grey.withValues(alpha: 0.3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawCircle(center, radius, borderPaint);
+
+    // Draw selection indicator
+    final double indicatorDistance = saturation * radius;
+    final double indicatorAngle = hue * math.pi / 180;
+    final double indicatorX =
+        center.dx + indicatorDistance * math.cos(indicatorAngle);
+    final double indicatorY =
+        center.dy + indicatorDistance * math.sin(indicatorAngle);
+
+    // Outer white circle
+    final Paint indicatorOuterPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+    canvas.drawCircle(Offset(indicatorX, indicatorY), 14, indicatorOuterPaint);
+
+    // Inner black circle
+    final Paint indicatorInnerPaint = Paint()
+      ..color = Colors.black
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawCircle(Offset(indicatorX, indicatorY), 14, indicatorInnerPaint);
+
+    // Center dot showing selected color
+    final Paint dotPaint = Paint()
+      ..color = HSVColor.fromAHSV(1.0, hue, saturation, value).toColor()
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(Offset(indicatorX, indicatorY), 6, dotPaint);
+  }
+
+  @override
+  bool shouldRepaint(ColorWheelPainter oldDelegate) {
+    return oldDelegate.hue != hue ||
+        oldDelegate.saturation != saturation ||
+        oldDelegate.value != value ||
+        oldDelegate.isDragging != isDragging;
+  }
+}
+
+class MyApp extends StatefulWidget {
+  const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  Color _primaryColor = const Color(0xFF2196F3); // Default Material Blue
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThemeColor();
+  }
+
+  Future<void> _loadThemeColor() async {
+    final prefs = await SharedPreferences.getInstance();
+    final colorValue = prefs.getInt('themeColor');
+    if (colorValue != null) {
+      setState(() {
+        _primaryColor = Color(colorValue);
+      });
+    }
+  }
+
+  void _updateThemeColor(Color color) {
+    setState(() {
+      _primaryColor = color;
+    });
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setInt('themeColor', color.value);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Light theme
     final lightColorScheme = ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      primary: primaryColor,
-      secondary: secondaryColor,
+      seedColor: _primaryColor,
+      primary: _primaryColor,
       brightness: Brightness.light,
     );
 
     // Dark theme with adjusted colors
     final darkColorScheme = ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      primary: primaryColor,
-      secondary: secondaryColor,
+      seedColor: _primaryColor,
+      primary: _primaryColor,
       brightness: Brightness.dark,
     );
 
@@ -156,7 +408,7 @@ class MyApp extends StatelessWidget {
         Locale('en', ''), // English
         // Add more locales here as needed
       ],
-      home: const MyHomePage(),
+      home: MyHomePage(onThemeColorChanged: _updateThemeColor),
     );
   }
 }
@@ -233,7 +485,9 @@ class Message {
 }
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
+  final Function(Color) onThemeColorChanged;
+
+  const MyHomePage({super.key, required this.onThemeColorChanged});
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
@@ -596,16 +850,16 @@ class _MyHomePageState extends State<MyHomePage> {
                           : Theme.of(context)
                                 .colorScheme
                                 .surfaceContainerHighest
-                                .withOpacity(0.5),
+                                .withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSelected
                             ? Theme.of(
                                 context,
-                              ).colorScheme.primary.withOpacity(0.3)
+                              ).colorScheme.primary.withValues(alpha: 0.3)
                             : Theme.of(
                                 context,
-                              ).colorScheme.outline.withOpacity(0.2),
+                              ).colorScheme.outline.withValues(alpha: 0.2),
                         width: 1,
                       ),
                     ),
@@ -619,7 +873,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               ? Theme.of(context).colorScheme.onPrimaryContainer
                               : Theme.of(
                                   context,
-                                ).colorScheme.onSurface.withOpacity(0.7),
+                                ).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -630,9 +884,8 @@ class _MyHomePageState extends State<MyHomePage> {
                                 ? Theme.of(
                                     context,
                                   ).colorScheme.onPrimaryContainer
-                                : Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface.withOpacity(0.7),
+                                : Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1357,7 +1610,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   hintStyle: TextStyle(
                     color: Theme.of(
                       context,
-                    ).colorScheme.onSurface.withOpacity(0.5),
+                    ).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -1372,7 +1625,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   });
                 },
               )
-            : const Text(appName),
+            : const SizedBox.shrink(),
         actions: [
           if (_isSearchExpanded)
             IconButton(
@@ -1395,6 +1648,11 @@ class _MyHomePageState extends State<MyHomePage> {
                 });
               },
             ),
+          IconButton(
+            icon: const Icon(Icons.palette),
+            onPressed: () => _showColorPickerDialog(),
+            tooltip: 'Change theme color',
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -1456,7 +1714,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 bottom: BorderSide(
                   color: Theme.of(
                     context,
-                  ).colorScheme.outline.withOpacity(0.12),
+                  ).colorScheme.outline.withValues(alpha: 0.12),
                   width: 1,
                 ),
               ),
@@ -1501,7 +1759,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                     : Theme.of(context)
                                           .colorScheme
                                           .surfaceContainerHighest
-                                          .withOpacity(0.5),
+                                          .withValues(alpha: 0.5),
                                 Theme.of(context).colorScheme.primary,
                                 flashOpacity * 0.5, // Flash intensity
                               ),
@@ -1509,12 +1767,10 @@ class _MyHomePageState extends State<MyHomePage> {
                               border: Border.all(
                                 color: Color.lerp(
                                   isSelected
-                                      ? Theme.of(
-                                          context,
-                                        ).colorScheme.primary.withOpacity(0.3)
-                                      : Theme.of(
-                                          context,
-                                        ).colorScheme.outline.withOpacity(0.2),
+                                      ? Theme.of(context).colorScheme.primary
+                                            .withValues(alpha: 0.3)
+                                      : Theme.of(context).colorScheme.outline
+                                            .withValues(alpha: 0.2),
                                   Theme.of(context).colorScheme.primary,
                                   flashOpacity,
                                 )!,
@@ -1532,7 +1788,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                           context,
                                         ).colorScheme.onPrimaryContainer
                                       : Theme.of(context).colorScheme.onSurface
-                                            .withOpacity(0.7),
+                                            .withValues(alpha: 0.7),
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -1546,7 +1802,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                         : Theme.of(context)
                                               .colorScheme
                                               .onSurface
-                                              .withOpacity(0.7),
+                                              .withValues(alpha: 0.7),
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -1596,9 +1852,8 @@ class _MyHomePageState extends State<MyHomePage> {
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(
                                   fontWeight: FontWeight.bold,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface.withOpacity(0.7),
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
                                 ),
                           ),
                         );
@@ -1784,7 +2039,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                                     color: Theme.of(context)
                                                         .colorScheme
                                                         .primary
-                                                        .withOpacity(0.3),
+                                                        .withValues(alpha: 0.3),
                                                     width: 1,
                                                   ),
                                                 ),
@@ -1836,7 +2091,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 color: Theme.of(context).colorScheme.surface,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 8,
                     offset: const Offset(0, -2),
                   ),
@@ -1852,7 +2107,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         top: BorderSide(
                           color: Theme.of(
                             context,
-                          ).colorScheme.outline.withOpacity(0.12),
+                          ).colorScheme.outline.withValues(alpha: 0.12),
                           width: 1,
                         ),
                       ),
@@ -1868,18 +2123,18 @@ class _MyHomePageState extends State<MyHomePage> {
                       decoration: BoxDecoration(
                         color: Theme.of(
                           context,
-                        ).colorScheme.primaryContainer.withOpacity(0.3),
+                        ).colorScheme.primaryContainer.withValues(alpha: 0.3),
                         border: Border(
                           top: BorderSide(
                             color: Theme.of(
                               context,
-                            ).colorScheme.primary.withOpacity(0.15),
+                            ).colorScheme.primary.withValues(alpha: 0.15),
                             width: 1,
                           ),
                           bottom: BorderSide(
                             color: Theme.of(
                               context,
-                            ).colorScheme.primary.withOpacity(0.15),
+                            ).colorScheme.primary.withValues(alpha: 0.15),
                             width: 1,
                           ),
                         ),
@@ -1955,7 +2210,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                               : Theme.of(context)
                                                     .colorScheme
                                                     .surfaceContainerHighest
-                                                    .withOpacity(0.5),
+                                                    .withValues(alpha: 0.5),
                                           borderRadius: BorderRadius.circular(
                                             12,
                                           ),
@@ -1966,11 +2221,11 @@ class _MyHomePageState extends State<MyHomePage> {
                                                 ? Theme.of(context)
                                                       .colorScheme
                                                       .primary
-                                                      .withOpacity(0.3)
+                                                      .withValues(alpha: 0.3)
                                                 : Theme.of(context)
                                                       .colorScheme
                                                       .outline
-                                                      .withOpacity(0.2),
+                                                      .withValues(alpha: 0.2),
                                             width: 1,
                                           ),
                                         ),
@@ -1989,7 +2244,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                                   : Theme.of(context)
                                                         .colorScheme
                                                         .onSurface
-                                                        .withOpacity(0.7),
+                                                        .withValues(alpha: 0.7),
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
@@ -2005,7 +2260,9 @@ class _MyHomePageState extends State<MyHomePage> {
                                                     : Theme.of(context)
                                                           .colorScheme
                                                           .onSurface
-                                                          .withOpacity(0.7),
+                                                          .withValues(
+                                                            alpha: 0.7,
+                                                          ),
                                                 fontWeight: FontWeight.w500,
                                               ),
                                             ),
@@ -2020,9 +2277,8 @@ class _MyHomePageState extends State<MyHomePage> {
                                 GestureDetector(
                                   onTap: _showCreateTagDialog,
                                   child: DashedBorder(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.outline.withOpacity(0.6),
+                                    color: Theme.of(context).colorScheme.outline
+                                        .withValues(alpha: 0.6),
                                     strokeWidth: 1.5,
                                     borderRadius: 12,
                                     child: Container(
@@ -2043,7 +2299,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                             color: Theme.of(context)
                                                 .colorScheme
                                                 .onSurface
-                                                .withOpacity(0.7),
+                                                .withValues(alpha: 0.7),
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
@@ -2053,7 +2309,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                               color: Theme.of(context)
                                                   .colorScheme
                                                   .onSurface
-                                                  .withOpacity(0.7),
+                                                  .withValues(alpha: 0.7),
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -2120,7 +2376,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                 color: Theme.of(context)
                                     .colorScheme
                                     .surfaceContainerHighest
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(24),
                               ),
                               constraints: const BoxConstraints(minHeight: 48),
@@ -2129,9 +2385,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                 decoration: InputDecoration(
                                   hintText: 'Type your message...',
                                   hintStyle: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurface.withOpacity(0.5),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.5),
                                   ),
                                   border: InputBorder.none,
                                   enabledBorder: InputBorder.none,
@@ -2162,7 +2419,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                 BoxShadow(
                                   color: Theme.of(
                                     context,
-                                  ).colorScheme.primary.withOpacity(0.3),
+                                  ).colorScheme.primary.withValues(alpha: 0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -2199,6 +2456,253 @@ class _MyHomePageState extends State<MyHomePage> {
         ],
       ),
     );
+  }
+
+  void _showColorPickerDialog() {
+    final colorOptions = [
+      const Color(0xFF2196F3), // Blue
+      const Color(0xFF4CAF50), // Green
+      const Color(0xFF9C27B0), // Purple
+      const Color(0xFFF44336), // Red
+      const Color(0xFFFF9800), // Orange
+      const Color(0xFF00BCD4), // Cyan
+      const Color(0xFFFFD6CF), // Pink
+      const Color(0xFF795548), // Brown
+      const Color(0xFF607D8B), // Blue Grey
+      const Color(0xFF009688), // Teal
+      const Color(0xFFFFC107), // Amber
+      const Color(0xFF3F51B5), // Indigo
+    ];
+
+    final currentColor = Theme.of(context).colorScheme.primary;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.palette, color: textColor),
+              const SizedBox(width: 8),
+              Text('Choose Theme Color', style: TextStyle(color: textColor)),
+            ],
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: colorOptions.map((color) {
+                    final isSelected = color.value == currentColor.value;
+                    return GestureDetector(
+                      onTap: () {
+                        widget.onThemeColorChanged(color);
+                        Navigator.of(context).pop();
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? Theme.of(context).colorScheme.onSurface
+                                : Colors.transparent,
+                            width: isSelected ? 3 : 0,
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: color.withValues(alpha: 0.5),
+                                    blurRadius: 8,
+                                    spreadRadius: 2,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: isSelected
+                            ? Icon(Icons.check, color: Colors.white, size: 24)
+                            : null,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _showCustomColorPickerDialog();
+                  },
+                  icon: Icon(Icons.colorize, color: textColor),
+                  label: Text(
+                    'Custom Color',
+                    style: TextStyle(color: textColor),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+                    side: BorderSide(color: textColor),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: TextButton.styleFrom(foregroundColor: textColor),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showCustomColorPickerDialog() {
+    final currentColor = Theme.of(context).colorScheme.primary;
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final hsv = HSVColor.fromColor(currentColor);
+    double hue = hsv.hue;
+    double saturation = hsv.saturation;
+    double value = hsv.value;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            final selectedColor = HSVColor.fromAHSV(
+              1.0,
+              hue,
+              saturation,
+              value,
+            ).toColor();
+
+            return AlertDialog(
+              title: Row(
+                children: [
+                  Icon(Icons.colorize, color: textColor),
+                  const SizedBox(width: 8),
+                  Text('Custom Color', style: TextStyle(color: textColor)),
+                ],
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Color preview
+                    Container(
+                      width: double.infinity,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: selectedColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outline,
+                          width: 1,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '#${selectedColor.value.toRadixString(16).substring(2).toUpperCase()}',
+                          style: TextStyle(
+                            color: _getContrastColor(selectedColor),
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Color wheel
+                    SizedBox(
+                      width: 250,
+                      height: 250,
+                      child: ColorWheel(
+                        hue: hue,
+                        saturation: saturation,
+                        value: value,
+                        onColorChanged: (h, s, v) {
+                          setState(() {
+                            hue = h;
+                            saturation = s;
+                            value = v;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Brightness slider
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 80,
+                          child: Text(
+                            'Brightness:',
+                            style: TextStyle(fontSize: 14, color: textColor),
+                          ),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: value,
+                            min: 0,
+                            max: 1,
+                            divisions: 100,
+                            onChanged: (newValue) {
+                              setState(() {
+                                value = newValue;
+                              });
+                            },
+                            activeColor: textColor,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 50,
+                          child: Text(
+                            '${(value * 100).round()}%',
+                            style: TextStyle(fontSize: 14, color: textColor),
+                            textAlign: TextAlign.right,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: TextButton.styleFrom(foregroundColor: textColor),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    widget.onThemeColorChanged(selectedColor);
+                    Navigator.of(context).pop();
+                  },
+                  style: TextButton.styleFrom(foregroundColor: textColor),
+                  child: const Text('Apply'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Color _getContrastColor(Color color) {
+    // Calculate relative luminance
+    final luminance =
+        (0.299 * color.red + 0.587 * color.green + 0.114 * color.blue) / 255;
+    return luminance > 0.5 ? Colors.black : Colors.white;
   }
 
   void _showTutorialDialog() {
@@ -2371,7 +2875,7 @@ class _MyHomePageState extends State<MyHomePage> {
           decoration: BoxDecoration(
             color: Theme.of(
               context,
-            ).colorScheme.primaryContainer.withOpacity(0.3),
+            ).colorScheme.primaryContainer.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(
@@ -2398,7 +2902,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(
                     context,
-                  ).colorScheme.onSurface.withOpacity(0.7),
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
                   height: 1.4,
                 ),
               ),
