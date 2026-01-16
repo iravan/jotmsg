@@ -406,7 +406,22 @@ class _MyAppState extends State<MyApp> {
       ],
       supportedLocales: const [
         Locale('en', ''), // English
-        // Add more locales here as needed
+        Locale('es', ''), // Spanish
+        Locale('fr', ''), // French
+        Locale('de', ''), // German
+        Locale('it', ''), // Italian
+        Locale('pt', ''), // Portuguese
+        Locale('nl', ''), // Dutch
+        Locale('ru', ''), // Russian
+        Locale('pl', ''), // Polish
+        Locale('zh', 'CN'), // Chinese Simplified
+        Locale('zh', 'TW'), // Chinese Traditional (Taiwan)
+        Locale('zh', 'HK'), // Chinese Traditional (Hong Kong)
+        Locale('ja', ''), // Japanese
+        Locale('ko', ''), // Korean
+        Locale('hi', ''), // Hindi
+        Locale('th', ''), // Thai
+        Locale('vi', ''), // Vietnamese
       ],
       home: MyHomePage(onThemeColorChanged: _updateThemeColor),
     );

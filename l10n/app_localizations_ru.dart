@@ -1,0 +1,263 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appName => 'JotMsg';
+
+  @override
+  String welcomeToApp(String appName) {
+    return 'Добро пожаловать в $appName!';
+  }
+
+  @override
+  String get createMessages => 'Создать Сообщения';
+
+  @override
+  String get createMessagesDescription =>
+      'Введите ваше сообщение в поле ввода внизу и нажмите кнопку отправки, чтобы сохранить его.';
+
+  @override
+  String get tagMessages => 'Пометить Сообщения';
+
+  @override
+  String get tagMessagesDescription =>
+      'Нажмите \"Пометить сообщение\" над полем ввода, чтобы назначить теги вашим сообщениям. Вы можете выбрать несколько тегов для каждого сообщения.';
+
+  @override
+  String get filterByTags => 'Фильтровать по Тегам';
+
+  @override
+  String get filterByTagsDescription =>
+      'Нажмите на любой тег вверху, чтобы отфильтровать сообщения. Нажмите \"Все\", чтобы увидеть все сообщения.';
+
+  @override
+  String get searchMessages => 'Поиск Сообщений';
+
+  @override
+  String get searchMessagesDescription =>
+      'Нажмите на значок поиска в правом верхнем углу, чтобы искать в ваших сообщениях. Поиск также работает с фильтрами тегов.';
+
+  @override
+  String get createNewTags => 'Создать Новые Теги';
+
+  @override
+  String get createNewTagsDescription =>
+      'В области выбора тегов нажмите \"Новый тег\", чтобы создать пользовательские теги (максимум 15 символов, до 10 тегов).';
+
+  @override
+  String get editTags => 'Редактировать Теги';
+
+  @override
+  String get editTagsDescription =>
+      'Долгое нажатие на любой тег в строке фильтров или области выбора тегов для редактирования или удаления.';
+
+  @override
+  String get deleteMessages => 'Удалить Сообщения';
+
+  @override
+  String get deleteMessagesDescription =>
+      'Проведите влево по любому сообщению, чтобы открыть кнопку удаления.';
+
+  @override
+  String get copyMessages => 'Копировать Сообщения';
+
+  @override
+  String get copyMessagesDescription =>
+      'Нажмите на значок копирования на любом сообщении, чтобы скопировать его текст в буфер обмена.';
+
+  @override
+  String get openLinks => 'Открыть Ссылки';
+
+  @override
+  String get openLinksDescription =>
+      'Долгое нажатие на любое сообщение, содержащее ссылку (https:// или http://), чтобы открыть его в браузере.';
+
+  @override
+  String get exportImport => 'Экспорт и Импорт';
+
+  @override
+  String get exportImportDescription =>
+      'Используйте меню (⋮) в правом верхнем углу, чтобы экспортировать ваши данные в формате CSV или импортировать из CSV-файла.';
+
+  @override
+  String get manageMessageTags => 'Управление Тегами Сообщений';
+
+  @override
+  String get manageMessageTagsDescription =>
+      'Нажмите на значок \"дополнительные опции\" (⋮) на любом сообщении, чтобы добавить или удалить теги.';
+
+  @override
+  String get gotIt => 'Понятно!';
+
+  @override
+  String get searchMessagesHint => 'Поиск сообщений...';
+
+  @override
+  String get helpTutorial => 'Помощь и Руководство';
+
+  @override
+  String get exportData => 'Экспорт Данных';
+
+  @override
+  String get importData => 'Импорт Данных';
+
+  @override
+  String get noMessagesYet => 'Пока нет сообщений. Начните печатать!';
+
+  @override
+  String get selectTags => 'Выбрать теги:';
+
+  @override
+  String get newTag => 'Новый Тег';
+
+  @override
+  String get tagMessage => 'Пометить сообщение';
+
+  @override
+  String get hideTags => 'Скрыть теги';
+
+  @override
+  String get typeYourMessage => 'Введите ваше сообщение...';
+
+  @override
+  String get manageTags => 'Управление Тегами';
+
+  @override
+  String get edit => 'Редактировать';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get editMessage => 'Редактировать Сообщение';
+
+  @override
+  String get editYourMessage => 'Отредактируйте ваше сообщение...';
+
+  @override
+  String get messageUpdated => 'Сообщение обновлено';
+
+  @override
+  String get messageCannotBeEmpty => 'Сообщение не может быть пустым';
+
+  @override
+  String get createNewTag => 'Создать Новый Тег';
+
+  @override
+  String get enterTagName => 'Введите название тега (максимум 15 символов)';
+
+  @override
+  String get maximumTagsAllowed => 'Максимум 10 тегов разрешено';
+
+  @override
+  String get create => 'Создать';
+
+  @override
+  String get editTag => 'Редактировать Тег';
+
+  @override
+  String get deleteTag => 'Удалить Тег';
+
+  @override
+  String deleteTagConfirmation(String tag) {
+    return 'Вы уверены, что хотите удалить \"$tag\"? Это удалит тег из всех сообщений.';
+  }
+
+  @override
+  String tagDeleted(String tag) {
+    return 'Тег \"$tag\" удален';
+  }
+
+  @override
+  String get messageCopiedToClipboard => 'Сообщение скопировано в буфер обмена';
+
+  @override
+  String couldNotOpenUrl(String url) {
+    return 'Не удалось открыть $url';
+  }
+
+  @override
+  String errorOpeningLink(String error) {
+    return 'Ошибка при открытии ссылки: $error';
+  }
+
+  @override
+  String get today => 'Сегодня';
+
+  @override
+  String get yesterday => 'Вчера';
+
+  @override
+  String get exportSuccess => 'Данные успешно экспортированы!';
+
+  @override
+  String exportFailed(String error) {
+    return 'Ошибка экспорта: $error';
+  }
+
+  @override
+  String saveAppExport(String appName) {
+    return 'Сохранить Экспорт $appName';
+  }
+
+  @override
+  String get csvFileEmpty => 'CSV-файл пуст';
+
+  @override
+  String get importDataTitle => 'Импорт Данных';
+
+  @override
+  String get importDataConfirmation =>
+      'Это заменит все текущие сообщения и теги. Вы уверены, что хотите продолжить?';
+
+  @override
+  String get import => 'Импортировать';
+
+  @override
+  String get onlyFirstTagsImported =>
+      'Импортированы только первые 10 тегов (максимальный лимит)';
+
+  @override
+  String dataImportedSuccessfully(int count) {
+    return 'Данные успешно импортированы! ($count сообщений)';
+  }
+
+  @override
+  String importFailed(String error) {
+    return 'Ошибка импорта: $error';
+  }
+
+  @override
+  String get all => 'Все';
+
+  @override
+  String get work => 'Работа';
+
+  @override
+  String get personal => 'Личное';
+
+  @override
+  String get ideas => 'Идеи';
+
+  @override
+  String get health => 'Здоровье';
+
+  @override
+  String get finance => 'Финансы';
+
+  @override
+  String get other => 'Другое';
+}
