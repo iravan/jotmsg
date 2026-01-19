@@ -256,4 +256,50 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get other => '기타';
+
+  @override
+  String get shareViaQrCode => 'QR 코드로 공유';
+
+  @override
+  String get scanQrCode => 'QR 코드 스캔';
+
+  @override
+  String get close => '닫기';
+
+  @override
+  String get chooseThemeColor => '테마 색상 선택';
+
+  @override
+  String get customColor => '사용자 정의 색상';
+
+  @override
+  String get apply => '적용';
+
+  @override
+  String get brightness => '밝기:';
+
+  @override
+  String get noDataToShare => '공유할 데이터가 없습니다';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'QR 코드 생성 실패: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'QR 코드 데이터 가져오기 실패: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS 해시: $hash\n\nQR 코드를 스캔하여 데이터 가져오기';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'QR 코드를 스캔하여 데이터 가져오기';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      '데이터가 너무 커서 QR 코드로 만들 수 없습니다. 대신 내보내기/가져오기를 사용하세요.';
 }

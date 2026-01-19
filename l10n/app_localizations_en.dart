@@ -260,4 +260,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get other => 'Other';
+
+  @override
+  String get shareViaQrCode => 'Share via QR Code';
+
+  @override
+  String get scanQrCode => 'Scan QR Code';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get chooseThemeColor => 'Choose Theme Color';
+
+  @override
+  String get customColor => 'Custom Color';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
+  String get brightness => 'Brightness:';
+
+  @override
+  String get noDataToShare => 'No data to share';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'Failed to generate QR code: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'Failed to import QR code data: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS Hash: $hash\n\nScan QR code to import data';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'Scan QR code to import data';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'Data too large for QR code. Please use export/import instead.';
 }

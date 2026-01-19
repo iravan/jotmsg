@@ -261,4 +261,50 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get other => 'Khác';
+
+  @override
+  String get shareViaQrCode => 'Chia sẻ qua QR Code';
+
+  @override
+  String get scanQrCode => 'Quét QR Code';
+
+  @override
+  String get close => 'Đóng';
+
+  @override
+  String get chooseThemeColor => 'Chọn màu chủ đề';
+
+  @override
+  String get customColor => 'Màu tùy chỉnh';
+
+  @override
+  String get apply => 'Áp dụng';
+
+  @override
+  String get brightness => 'Độ sáng:';
+
+  @override
+  String get noDataToShare => 'Không có dữ liệu để chia sẻ';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'Tạo QR Code thất bại: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'Nhập dữ liệu QR Code thất bại: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS Hash: $hash\n\nQuét QR Code để nhập dữ liệu';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'Quét QR Code để nhập dữ liệu';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'Dữ liệu quá lớn cho QR Code. Vui lòng sử dụng xuất/nhập thay thế.';
 }

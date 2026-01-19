@@ -570,6 +570,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get other;
+
+  /// Menu item for sharing data via QR code
+  ///
+  /// In en, this message translates to:
+  /// **'Share via QR Code'**
+  String get shareViaQrCode;
+
+  /// Menu item for scanning QR code to import data
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR Code'**
+  String get scanQrCode;
+
+  /// Button text to close a dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// Dialog title for choosing theme color
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Theme Color'**
+  String get chooseThemeColor;
+
+  /// Button text for custom color picker
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Color'**
+  String get customColor;
+
+  /// Button text to apply changes
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// Label for brightness slider
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness:'**
+  String get brightness;
+
+  /// Error message when trying to share empty data
+  ///
+  /// In en, this message translates to:
+  /// **'No data to share'**
+  String get noDataToShare;
+
+  /// Error message when QR code generation fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to generate QR code: {error}'**
+  String failedToGenerateQrCode(String error);
+
+  /// Error message when QR code import fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to import QR code data: {error}'**
+  String failedToImportQrCodeData(String error);
+
+  /// Display text showing IPFS hash in QR code dialog
+  ///
+  /// In en, this message translates to:
+  /// **'IPFS Hash: {hash}\n\nScan QR code to import data'**
+  String ipfsHashDisplay(String hash);
+
+  /// Instruction text for QR code scanning
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code to import data'**
+  String get scanQrCodeToImport;
+
+  /// Error message when data is too large for QR code
+  ///
+  /// In en, this message translates to:
+  /// **'Data too large for QR code. Please use export/import instead.'**
+  String get dataTooLargeForQrCode;
 }
 
 class _AppLocalizationsDelegate

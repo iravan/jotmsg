@@ -340,5 +340,24 @@
   "other": "Otro",
   "@other": {
     "description": "Default tag name"
-  }
+  },
+  "shareViaQrCode": "Compartir mediante código QR",
+  "scanQrCode": "Escanear código QR",
+  "close": "Cerrar",
+  "chooseThemeColor": "Elegir color del tema",
+  "customColor": "Color personalizado",
+  "apply": "Aplicar",
+  "brightness": "Brillo:",
+  "noDataToShare": "No hay datos para compartir",
+  "failedToGenerateQrCode": "Error al generar código QR: {error}",
+  "failedToImportQrCodeData": "Error al importar datos del código QR: {error}",
+  "ipfsHashDisplay": "Hash IPFS: {hash}\n\nEscanee el código QR para importar datos",
+  "scanQrCodeToImport": "Escanee el código QR para importar datos",
+  "dataTooLargeForQrCode": "Los datos son demasiado grandes para el código QR. Por favor, use exportar/importar en su lugar.",
+  "shareViaQrCodeDescription": "Comparte tus datos mediante un enlace IPFS codificado en código QR. Otros pueden escanear el código QR para importar tus datos desde la red IPFS.",
+  "scanQrCodeDescription": "Escanea un código QR que contenga un enlace IPFS para importar datos desde la red IPFS.",
+  "changeThemeColor": "Cambiar color del tema",
+  "copyMessage": "Copiar mensaje",
+  "cameraError": "Error de cámara",
+  "pleaseGrantCameraPermission": "Por favor, otorgue permiso de cámara en Configuración"
 }

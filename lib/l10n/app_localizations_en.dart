@@ -84,7 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportImportDescription =>
-      'Use the menu (⋮) in the top-right corner to export your data as CSV or import from a CSV file.';
+      'Use the menu (⋮) in the top-right corner to export your data as CSV file or import from a CSV file.';
 
   @override
   String get manageMessageTags => 'Manage Message Tags';
@@ -260,4 +260,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get other => 'Other';
+
+  @override
+  String get shareViaQrCode => 'Share via QR Code';
+
+  @override
+  String get scanQrCode => 'Scan QR Code';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get chooseThemeColor => 'Choose Theme Color';
+
+  @override
+  String get customColor => 'Custom Color';
+
+  @override
+  String get apply => 'Apply';
+
+  @override
+  String get brightness => 'Brightness:';
+
+  @override
+  String get noDataToShare => 'No data to share';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'Failed to generate QR code: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'Failed to import QR code data: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS Hash: $hash\n\nScan this QR code to import data from IPFS network';
+  }
+
+  @override
+  String get scanQrCodeToImport =>
+      'Scan QR code to import data from IPFS network';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'Data too large for QR code. Please use export/import instead.';
+
+  @override
+  String get shareViaQrCodeDescription =>
+      'Share your data via IPFS link encoded in QR code. Others can scan the QR code to import your data from the IPFS network.';
+
+  @override
+  String get scanQrCodeDescription =>
+      'Scan a QR code containing an IPFS link to import data from the IPFS network.';
+
+  @override
+  String get changeThemeColor => 'Change theme color';
+
+  @override
+  String get copyMessage => 'Copy message';
+
+  @override
+  String get cameraError => 'Camera error';
+
+  @override
+  String get pleaseGrantCameraPermission =>
+      'Please grant camera permission in Settings';
 }

@@ -262,4 +262,50 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get other => 'Sonstiges';
+
+  @override
+  String get shareViaQrCode => 'Via QR-Code teilen';
+
+  @override
+  String get scanQrCode => 'QR-Code scannen';
+
+  @override
+  String get close => 'Schließen';
+
+  @override
+  String get chooseThemeColor => 'Theme-Farbe wählen';
+
+  @override
+  String get customColor => 'Benutzerdefinierte Farbe';
+
+  @override
+  String get apply => 'Anwenden';
+
+  @override
+  String get brightness => 'Helligkeit:';
+
+  @override
+  String get noDataToShare => 'Keine Daten zum Teilen';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'QR-Code-Generierung fehlgeschlagen: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'QR-Code-Datenimport fehlgeschlagen: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS-Hash: $hash\n\nQR-Code scannen, um Daten zu importieren';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'QR-Code scannen, um Daten zu importieren';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'Daten zu groß für QR-Code. Bitte verwenden Sie stattdessen Export/Import.';
 }

@@ -5,8 +5,26 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Read version from pubspec.yaml
+val pubspecFile = file("../../pubspec.yaml")
+val versionNameFromPubspec = if (pubspecFile.exists()) {
+    pubspecFile.readText().let { content ->
+        Regex("version:\\s*(\\d+\\.\\d+\\.\\d+)\\+(\\d+)").find(content)?.groupValues?.get(1) ?: "1.0.0"
+    }
+} else {
+    "1.0.0"
+}
+
+val versionCodeFromPubspec = if (pubspecFile.exists()) {
+    pubspecFile.readText().let { content ->
+        Regex("version:\\s*(\\d+\\.\\d+\\.\\d+)\\+(\\d+)").find(content)?.groupValues?.get(2)?.toIntOrNull() ?: 1
+    }
+} else {
+    1
+}
+
 android {
-    namespace = "com.codestopapp.jotmsg"
+    namespace = "com.codestopapp.jotnotes"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,13 +39,22 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.codestopapp.jotmsg"
+        applicationId = "com.codestopapp.jotnotes"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        // Explicitly set version from pubspec.yaml to ensure it's reflected in APK/AAB
+        versionCode = versionCodeFromPubspec
+        versionName = versionNameFromPubspec
+    }
+    
+    // Ensure native libraries are aligned for 16 KB page sizes (required for Android 15+)
+    // This works together with android.bundle.enableUncompressedNativeLibs=false in gradle.properties
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 
     buildTypes {

@@ -259,4 +259,50 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get other => 'อื่นๆ';
+
+  @override
+  String get shareViaQrCode => 'แชร์ผ่าน QR Code';
+
+  @override
+  String get scanQrCode => 'สแกน QR Code';
+
+  @override
+  String get close => 'ปิด';
+
+  @override
+  String get chooseThemeColor => 'เลือกสีธีม';
+
+  @override
+  String get customColor => 'สีที่กำหนดเอง';
+
+  @override
+  String get apply => 'ใช้';
+
+  @override
+  String get brightness => 'ความสว่าง:';
+
+  @override
+  String get noDataToShare => 'ไม่มีข้อมูลที่จะแชร์';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'สร้าง QR Code ล้มเหลว: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'นำเข้าข้อมูล QR Code ล้มเหลว: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS Hash: $hash\n\nสแกน QR Code เพื่อนำเข้าข้อมูล';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'สแกน QR Code เพื่อนำเข้าข้อมูล';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'ข้อมูลใหญ่เกินไปสำหรับ QR Code กรุณาใช้การส่งออก/นำเข้าแทน';
 }

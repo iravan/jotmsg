@@ -260,4 +260,50 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get other => 'Другое';
+
+  @override
+  String get shareViaQrCode => 'Поделиться через QR-код';
+
+  @override
+  String get scanQrCode => 'Сканировать QR-код';
+
+  @override
+  String get close => 'Закрыть';
+
+  @override
+  String get chooseThemeColor => 'Выбрать цвет темы';
+
+  @override
+  String get customColor => 'Пользовательский цвет';
+
+  @override
+  String get apply => 'Применить';
+
+  @override
+  String get brightness => 'Яркость:';
+
+  @override
+  String get noDataToShare => 'Нет данных для обмена';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'Не удалось создать QR-код: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'Не удалось импортировать данные QR-кода: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS-хэш: $hash\n\nОтсканируйте QR-код для импорта данных';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'Отсканируйте QR-код для импорта данных';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'Данные слишком большие для QR-кода. Пожалуйста, используйте экспорт/импорт вместо этого.';
 }

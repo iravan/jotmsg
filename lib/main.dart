@@ -10,6 +10,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:jotmsg/l10n/app_localizations.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:intl/intl.dart';
 
 // App constants - will be replaced with localization
 const String appName = 'JotMsg';
@@ -543,6 +547,7 @@ class _MyHomePageState extends State<MyHomePage> {
   double _scrollOffset = 0.0;
   bool _showTutorial = false;
   bool _isSearchExpanded = false;
+  bool _isAtBottom = true;
 
   @override
   void initState() {
@@ -552,14 +557,19 @@ class _MyHomePageState extends State<MyHomePage> {
     _scrollController.addListener(() {
       if (_scrollController.hasClients) {
         final pixels = _scrollController.position.pixels;
+        final maxScroll = _scrollController.position.maxScrollExtent;
         final isScrolled = pixels > 0;
         final scrollOffset = pixels;
+        // Check if we're at the bottom (within 50 pixels of the bottom)
+        final isAtBottom = pixels >= maxScroll - 50 || maxScroll <= 0;
 
         if (isScrolled != _isScrolled ||
-            (scrollOffset - _scrollOffset).abs() > 1.0) {
+            (scrollOffset - _scrollOffset).abs() > 1.0 ||
+            isAtBottom != _isAtBottom) {
           setState(() {
             _isScrolled = isScrolled;
             _scrollOffset = scrollOffset;
+            _isAtBottom = isAtBottom;
           });
         }
       }
@@ -643,6 +653,10 @@ class _MyHomePageState extends State<MyHomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        // Update button state after scrolling
+        setState(() {
+          _isAtBottom = true;
+        });
       }
     });
   }
@@ -696,6 +710,10 @@ class _MyHomePageState extends State<MyHomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        // Update button state after scrolling
+        setState(() {
+          _isAtBottom = true;
+        });
       }
       // Scroll filter tags to show "All" tag (position 0)
       if (_filterScrollController.hasClients) {
@@ -814,16 +832,18 @@ class _MyHomePageState extends State<MyHomePage> {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
         if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text('Could not open $url')));
+          ).showSnackBar(SnackBar(content: Text(l10n.couldNotOpenUrl(url))));
         }
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error opening link: $e')));
+        ).showSnackBar(SnackBar(content: Text(l10n.errorOpeningLink(e.toString()))));
       }
     }
   }
@@ -834,7 +854,7 @@ class _MyHomePageState extends State<MyHomePage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Manage Tags'),
+          title: Text(AppLocalizations.of(context)?.manageTags ?? 'Manage Tags'),
           content: SizedBox(
             width: double.maxFinite,
             child: Wrap(
@@ -914,14 +934,14 @@ class _MyHomePageState extends State<MyHomePage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
             ),
             TextButton(
               onPressed: () {
                 _updateMessageTags(message.id, selectedTags);
                 Navigator.of(context).pop();
               },
-              child: const Text('Save'),
+              child: Text(AppLocalizations.of(context)?.save ?? 'Save'),
             ),
           ],
         ),
@@ -936,11 +956,11 @@ class _MyHomePageState extends State<MyHomePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit Message'),
+        title: Text(AppLocalizations.of(context)?.editMessage ?? 'Edit Message'),
         content: TextField(
           controller: editController,
-          decoration: const InputDecoration(
-            hintText: 'Edit your message...',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context)?.editYourMessage ?? 'Edit your message...',
             border: OutlineInputBorder(),
           ),
           maxLines: null,
@@ -949,10 +969,11 @@ class _MyHomePageState extends State<MyHomePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
           ),
           TextButton(
             onPressed: () {
+              final l10n = AppLocalizations.of(context)!;
               final editedText = editController.text.trim();
               if (editedText.isNotEmpty && editedText != message.text) {
                 setState(() {
@@ -970,23 +991,23 @@ class _MyHomePageState extends State<MyHomePage> {
                 _saveData();
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Message updated'),
-                    duration: Duration(seconds: 2),
+                  SnackBar(
+                    content: Text(l10n.messageUpdated),
+                    duration: const Duration(seconds: 2),
                   ),
                 );
               } else if (editedText.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Message cannot be empty'),
-                    duration: Duration(seconds: 2),
+                  SnackBar(
+                    content: Text(l10n.messageCannotBeEmpty),
+                    duration: const Duration(seconds: 2),
                   ),
                 );
               } else {
                 Navigator.of(context).pop();
               }
             },
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context)?.save ?? 'Save'),
           ),
         ],
       ),
@@ -998,11 +1019,11 @@ class _MyHomePageState extends State<MyHomePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Create New Tag'),
+        title: Text(AppLocalizations.of(context)?.createNewTag ?? 'Create New Tag'),
         content: TextField(
           controller: tagController,
-          decoration: const InputDecoration(
-            hintText: 'Enter tag name (max 15 characters)',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
             border: OutlineInputBorder(),
           ),
           maxLength: 15,
@@ -1011,19 +1032,20 @@ class _MyHomePageState extends State<MyHomePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
           ),
           TextButton(
             onPressed: () {
+              final l10n = AppLocalizations.of(context)!;
               final newTag = tagController.text.trim();
               if (newTag.isNotEmpty && newTag.length <= 15) {
                 // Check if we've reached the maximum number of tags (excluding "All")
                 final tagsCount = _tags.where((tag) => tag != 'All').length;
                 if (tagsCount >= 10) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Maximum of 10 tags allowed'),
-                      duration: Duration(seconds: 2),
+                    SnackBar(
+                      content: Text(l10n.maximumTagsAllowed),
+                      duration: const Duration(seconds: 2),
                     ),
                   );
                   Navigator.of(context).pop();
@@ -1042,7 +1064,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 Navigator.of(context).pop();
               }
             },
-            child: const Text('Create'),
+            child: Text(AppLocalizations.of(context)?.create ?? 'Create'),
           ),
         ],
       ),
@@ -1058,7 +1080,7 @@ class _MyHomePageState extends State<MyHomePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit Tag'),
+        title: Text(AppLocalizations.of(context)?.editTag ?? 'Edit Tag'),
         contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1066,9 +1088,9 @@ class _MyHomePageState extends State<MyHomePage> {
           children: [
             TextField(
               controller: tagController,
-              decoration: const InputDecoration(
-                hintText: 'Enter tag name (max 15 characters)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
+                border: const OutlineInputBorder(),
                 isDense: true,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 12,
@@ -1088,22 +1110,23 @@ class _MyHomePageState extends State<MyHomePage> {
                   showDialog(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: const Text('Delete Tag'),
+                      title: Text(AppLocalizations.of(context)?.deleteTag ?? 'Delete Tag'),
                       content: Text(
-                        'Are you sure you want to delete "$oldTag"? This will remove the tag from all messages.',
+                        AppLocalizations.of(context)?.deleteTagConfirmation(oldTag) ?? 'Are you sure you want to delete "$oldTag"? This will remove the tag from all messages.',
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Cancel'),
+                          child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
                         ),
                         TextButton(
                           onPressed: () {
+                            final l10n = AppLocalizations.of(context)!;
                             _deleteTag(oldTag);
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Tag "$oldTag" deleted'),
+                                content: Text(l10n.tagDeleted(oldTag)),
                                 duration: const Duration(seconds: 2),
                               ),
                             );
@@ -1111,14 +1134,14 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.red,
                           ),
-                          child: const Text('Delete'),
+                          child: Text(AppLocalizations.of(context)?.delete ?? 'Delete'),
                         ),
                       ],
                     ),
                   );
                 },
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
-                child: const Text('Delete'),
+                child: Text(AppLocalizations.of(context)?.delete ?? 'Delete'),
               ),
             ),
           ],
@@ -1127,7 +1150,7 @@ class _MyHomePageState extends State<MyHomePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
           ),
           TextButton(
             onPressed: () {
@@ -1174,7 +1197,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 Navigator.of(context).pop();
               }
             },
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context)?.save ?? 'Save'),
           ),
         ],
       ),
@@ -1201,32 +1224,35 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   String _formatDate(DateTime date) {
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) {
+      // Fallback if localization not available
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final yesterday = today.subtract(const Duration(days: 1));
+      final messageDate = DateTime(date.year, date.month, date.day);
+      
+      if (messageDate == today) {
+        return 'Today';
+      } else if (messageDate == yesterday) {
+        return 'Yesterday';
+      } else {
+        return DateFormat.yMMMMd().format(date);
+      }
+    }
+    
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
     final messageDate = DateTime(date.year, date.month, date.day);
 
     if (messageDate == today) {
-      return 'Today';
+      return l10n.today;
     } else if (messageDate == yesterday) {
-      return 'Yesterday';
+      return l10n.yesterday;
     } else {
-      // Format as "Month Day, Year" or "Day Month Year" depending on locale
-      final months = [
-        'January',
-        'February',
-        'March',
-        'April',
-        'May',
-        'June',
-        'July',
-        'August',
-        'September',
-        'October',
-        'November',
-        'December',
-      ];
-      return '${months[date.month - 1]} ${date.day}, ${date.year}';
+      // Use locale-aware date formatting
+      return DateFormat.yMMMMd(Localizations.localeOf(context).toString()).format(date);
     }
   }
 
@@ -1246,15 +1272,19 @@ class _MyHomePageState extends State<MyHomePage> {
   List<_ListItem> _buildListItems() {
     final grouped = _groupMessagesByDay(_filteredMessages);
     // Sort dates: oldest first, newest at bottom (Today and Yesterday at bottom)
+    final l10n = AppLocalizations.of(context);
+    final todayLabel = l10n?.today ?? 'Today';
+    final yesterdayLabel = l10n?.yesterday ?? 'Yesterday';
+    
     final entries = grouped.entries.toList();
     entries.sort((a, b) {
-      if (a.key == 'Today') return 1;
-      if (b.key == 'Today') return -1;
-      if (a.key == 'Yesterday') {
-        if (b.key == 'Today') return -1;
+      if (a.key == todayLabel) return 1;
+      if (b.key == todayLabel) return -1;
+      if (a.key == yesterdayLabel) {
+        if (b.key == todayLabel) return -1;
         return 1;
       }
-      if (b.key == 'Yesterday') return -1;
+      if (b.key == yesterdayLabel) return -1;
       final dateA = a.value.first.timestamp;
       final dateB = b.value.first.timestamp;
       return dateA.compareTo(dateB);
@@ -1377,18 +1407,463 @@ class _MyHomePageState extends State<MyHomePage> {
           final file = File(outputPath);
           await file.writeAsString(csvString);
           if (mounted) {
+            final l10n = AppLocalizations.of(context)!;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Data exported successfully!')),
+              SnackBar(content: Text(l10n.exportSuccess)),
             );
           }
         }
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+        ).showSnackBar(SnackBar(content: Text(l10n.exportFailed(e.toString()))));
       }
+    }
+  }
+
+  String _generateCsvData() {
+    final csvBuffer = StringBuffer();
+
+    // Write tags as a comment line
+    csvBuffer.writeln(
+      '#TAGS:${_tags.where((tag) => tag != 'All').join(',')}',
+    );
+
+    // Write header row
+    csvBuffer.writeln('id,text,timestamp,tags');
+
+    // Write message rows
+    for (final message in _messages) {
+      final tagsString = message.tags.join(';');
+      csvBuffer.writeln(
+        '${_escapeCsvField(message.id)},'
+        '${_escapeCsvField(message.text)},'
+        '${_escapeCsvField(message.timestamp.toIso8601String())},'
+        '${_escapeCsvField(tagsString)}',
+      );
+    }
+
+    return csvBuffer.toString();
+  }
+
+  Future<String?> _uploadToIpfs(String data) async {
+    try {
+      // Use a public IPFS gateway API (like Pinata, Infura, or public gateway)
+      // For simplicity, we'll use a public HTTP gateway that accepts POST
+      // Note: In production, you might want to use a dedicated IPFS service
+      const ipfsGateway = 'https://ipfs.io/api/v0/add';
+      
+      final request = http.MultipartRequest('POST', Uri.parse(ipfsGateway));
+      request.files.add(
+        http.MultipartFile.fromString(
+          'file',
+          data,
+          filename: 'jotmsg_export.csv',
+        ),
+      );
+
+      final response = await request.send().timeout(const Duration(seconds: 30));
+      final responseBody = await response.stream.bytesToString();
+      
+      if (response.statusCode == 200) {
+        final jsonResponse = json.decode(responseBody);
+        final hash = jsonResponse['Hash'] as String?;
+        if (hash != null) {
+          return hash;
+        }
+      }
+      
+      // Fallback: Try alternative gateway
+      return await _uploadToIpfsAlternative(data);
+    } catch (e) {
+      // Try alternative method
+      return await _uploadToIpfsAlternative(data);
+    }
+  }
+
+  Future<String?> _uploadToIpfsAlternative(String data) async {
+    try {
+      // Try alternative IPFS gateways
+      // Option 1: Try Cloudflare IPFS gateway
+      try {
+        const cloudflareGateway = 'https://cloudflare-ipfs.com/api/v0/add';
+        final request = http.MultipartRequest('POST', Uri.parse(cloudflareGateway));
+        request.files.add(
+          http.MultipartFile.fromString(
+            'file',
+            data,
+            filename: 'jotmsg_export.csv',
+          ),
+        );
+
+        final response = await request.send().timeout(const Duration(seconds: 30));
+        final responseBody = await response.stream.bytesToString();
+        
+        if (response.statusCode == 200) {
+          final jsonResponse = json.decode(responseBody);
+          final hash = jsonResponse['Hash'] as String?;
+          if (hash != null) {
+            return hash;
+          }
+        }
+      } catch (e) {
+        // Cloudflare gateway failed, try next
+      }
+
+      // Option 2: Try dweb.link gateway
+      try {
+        const dwebGateway = 'https://dweb.link/api/v0/add';
+        final request = http.MultipartRequest('POST', Uri.parse(dwebGateway));
+        request.files.add(
+          http.MultipartFile.fromString(
+            'file',
+            data,
+            filename: 'jotmsg_export.csv',
+          ),
+        );
+
+        final response = await request.send().timeout(const Duration(seconds: 30));
+        final responseBody = await response.stream.bytesToString();
+        
+        if (response.statusCode == 200) {
+          final jsonResponse = json.decode(responseBody);
+          final hash = jsonResponse['Hash'] as String?;
+          if (hash != null) {
+            return hash;
+          }
+        }
+      } catch (e) {
+        // dweb.link gateway failed
+      }
+
+      // All gateways failed
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  Future<void> _generateQrCode() async {
+    if (_messages.isEmpty) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.noDataToShare)),
+        );
+      }
+      return;
+    }
+
+    // Show loading dialog
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    try {
+      final csvData = _generateCsvData();
+      
+      // Always upload to IPFS - QR code will only contain the IPFS link (hash)
+      final ipfsHash = await _uploadToIpfs(csvData);
+      
+      final l10n = AppLocalizations.of(context)!;
+      if (ipfsHash == null) {
+        // IPFS upload failed - show error
+        Navigator.of(context).pop(); // Close loading
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.failedToGenerateQrCode('IPFS upload failed. Please check your internet connection and try again.')),
+            ),
+          );
+        }
+        return;
+      }
+
+      // QR code contains only the IPFS link (small hash string)
+      final qrData = 'ipfs://$ipfsHash';
+      final displayText = l10n.ipfsHashDisplay(ipfsHash);
+
+      Navigator.of(context).pop(); // Close loading
+
+      if (!mounted) return;
+      _showQrCodeDialog(qrData, displayText);
+    } catch (e) {
+      Navigator.of(context).pop(); // Close loading
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.failedToGenerateQrCode(e.toString()))),
+        );
+      }
+    }
+  }
+
+  void _showQrCodeDialog(String qrData, String displayText) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.qr_code),
+            const SizedBox(width: 8),
+            Text(AppLocalizations.of(context)?.shareViaQrCode ?? 'Share via QR Code'),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: QrImageView(
+                  data: qrData,
+                  version: QrVersions.auto,
+                  size: 250,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                displayText,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(AppLocalizations.of(context)?.close ?? 'Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _scanQrCode() async {
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => _QRCodeScannerScreen(
+            onQRCodeDetected: (qrData) {
+              Navigator.of(context).pop();
+              _processQrCodeData(qrData);
+            },
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.failedToImportQrCodeData(e.toString()))),
+        );
+      }
+    }
+  }
+
+  Future<void> _processQrCodeData(String qrData) async {
+    try {
+      String csvData = '';
+
+      // Check if it's an IPFS link
+      if (qrData.startsWith('ipfs://')) {
+        final hash = qrData.substring(7);
+        
+        // Try multiple IPFS gateways
+        final gateways = [
+          'https://ipfs.io/ipfs/$hash',
+          'https://cloudflare-ipfs.com/ipfs/$hash',
+          'https://dweb.link/ipfs/$hash',
+          'https://gateway.pinata.cloud/ipfs/$hash',
+        ];
+        
+        bool success = false;
+        for (final gatewayUrl in gateways) {
+          try {
+            final response = await http.get(
+              Uri.parse(gatewayUrl),
+            ).timeout(const Duration(seconds: 10));
+            
+            if (response.statusCode == 200) {
+              csvData = response.body;
+              success = true;
+              break;
+            }
+          } catch (e) {
+            // Try next gateway
+            continue;
+          }
+        }
+        
+        if (!success) {
+          throw Exception('Failed to fetch from IPFS network. Please check your internet connection.');
+        }
+      } else {
+        // Legacy support: Direct CSV data (for backward compatibility with old QR codes)
+        csvData = qrData;
+      }
+
+      // Parse and import the CSV data
+      if (csvData.isEmpty) {
+        throw Exception('No data found in QR code');
+      }
+      await _importCsvData(csvData);
+    } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.failedToImportQrCodeData(e.toString()))),
+        );
+      }
+    }
+  }
+
+  Future<void> _importCsvData(String csvString) async {
+    final lines = csvString
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .toList();
+
+    if (lines.isEmpty) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.csvFileEmpty)));
+      }
+      return;
+    }
+
+    // Show confirmation dialog
+    final l10n = AppLocalizations.of(context)!;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.importDataTitle),
+        content: Text(l10n.importDataConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.import),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    final importedMessages = <Message>[];
+    final importedTags = <String>['All'];
+    var headerFound = false;
+
+    for (final line in lines) {
+      final trimmedLine = line.trim();
+      if (trimmedLine.isEmpty) continue;
+
+      if (trimmedLine.startsWith('#TAGS:')) {
+        final tagsString = trimmedLine.substring(6);
+        if (tagsString.isNotEmpty) {
+          final tags = tagsString
+              .split(',')
+              .where((tag) => tag.trim().isNotEmpty)
+              .toList();
+          importedTags.addAll(tags);
+        }
+        continue;
+      }
+
+      if (trimmedLine.toLowerCase() == 'id,text,timestamp,tag' ||
+          trimmedLine.toLowerCase() == 'id,text,timestamp,tags') {
+        headerFound = true;
+        continue;
+      }
+
+      if (headerFound || !trimmedLine.startsWith('#')) {
+        try {
+          final fields = _parseCsvLine(trimmedLine);
+          if (fields.length >= 3) {
+            final id = fields[0].trim();
+            final text = fields[1].trim();
+            final timestampStr = fields[2].trim();
+
+            List<String> tags = [];
+            if (fields.length > 3 && fields[3].trim().isNotEmpty) {
+              final tagsStr = fields[3].trim();
+              if (tagsStr.contains(';')) {
+                tags = tagsStr
+                    .split(';')
+                    .where((t) => t.trim().isNotEmpty)
+                    .map((t) => t.trim())
+                    .toList();
+              } else {
+                tags = [tagsStr];
+              }
+            }
+
+            if (id.isNotEmpty &&
+                text.isNotEmpty &&
+                timestampStr.isNotEmpty) {
+              final timestamp = DateTime.parse(timestampStr);
+              importedMessages.add(
+                Message(
+                  id: id,
+                  text: text,
+                  timestamp: timestamp,
+                  tags: tags,
+                ),
+              );
+            }
+          }
+        } catch (e) {
+          continue;
+        }
+      }
+    }
+
+    setState(() {
+      _messages.clear();
+      _messages.addAll(importedMessages);
+
+      _tags.clear();
+      final tagsToAdd = importedTags
+          .where((tag) => tag != 'All')
+          .take(10)
+          .toList();
+      _tags.add('All');
+      _tags.addAll(tagsToAdd);
+
+      _updateCachedListItems();
+      _selectedTag = 'All';
+      _selectedTagsForMessage.clear();
+    });
+
+    await _saveData();
+
+    if (mounted) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.dataImportedSuccessfully(importedMessages.length)),
+        ),
+      );
     }
   }
 
@@ -1433,171 +1908,14 @@ class _MyHomePageState extends State<MyHomePage> {
       if (result != null && result.files.single.path != null) {
         final file = File(result.files.single.path!);
         final csvString = await file.readAsString();
-        final lines = csvString
-            .split('\n')
-            .where((line) => line.trim().isNotEmpty)
-            .toList();
-
-        if (lines.isEmpty) {
-          if (mounted) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('CSV file is empty')));
-          }
-          return;
-        }
-
-        // Show confirmation dialog
-        final confirm = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Import Data'),
-            content: Text(
-              'This will replace all current messages and tags. '
-              'Are you sure you want to continue?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Import'),
-              ),
-            ],
-          ),
-        );
-
-        if (confirm == true) {
-          final importedMessages = <Message>[];
-          final importedTags = <String>['All'];
-          var headerFound = false;
-
-          for (final line in lines) {
-            final trimmedLine = line.trim();
-
-            // Skip empty lines
-            if (trimmedLine.isEmpty) continue;
-
-            // Check for tags line
-            if (trimmedLine.startsWith('#TAGS:')) {
-              final tagsString = trimmedLine.substring(6); // Remove '#TAGS:'
-              if (tagsString.isNotEmpty) {
-                final tags = tagsString
-                    .split(',')
-                    .where((tag) => tag.trim().isNotEmpty)
-                    .toList();
-                importedTags.addAll(tags);
-              }
-              continue;
-            }
-
-            // Check for header row (support both old 'tag' and new 'tags' format)
-            if (trimmedLine.toLowerCase() == 'id,text,timestamp,tag' ||
-                trimmedLine.toLowerCase() == 'id,text,timestamp,tags') {
-              headerFound = true;
-              continue;
-            }
-
-            // Parse data rows
-            if (headerFound || !trimmedLine.startsWith('#')) {
-              try {
-                final fields = _parseCsvLine(trimmedLine);
-                if (fields.length >= 3) {
-                  final id = fields[0].trim();
-                  final text = fields[1].trim();
-                  final timestampStr = fields[2].trim();
-
-                  // Parse tags (semicolon-separated) or single tag (backward compatibility)
-                  List<String> tags = [];
-                  if (fields.length > 3 && fields[3].trim().isNotEmpty) {
-                    final tagsStr = fields[3].trim();
-                    // Check if it contains semicolon (new format) or not (old format)
-                    if (tagsStr.contains(';')) {
-                      tags = tagsStr
-                          .split(';')
-                          .where((t) => t.trim().isNotEmpty)
-                          .map((t) => t.trim())
-                          .toList();
-                    } else {
-                      // Backward compatibility: single tag
-                      tags = [tagsStr];
-                    }
-                  }
-
-                  if (id.isNotEmpty &&
-                      text.isNotEmpty &&
-                      timestampStr.isNotEmpty) {
-                    final timestamp = DateTime.parse(timestampStr);
-                    importedMessages.add(
-                      Message(
-                        id: id,
-                        text: text,
-                        timestamp: timestamp,
-                        tags: tags,
-                      ),
-                    );
-                  }
-                }
-              } catch (e) {
-                // Skip invalid rows
-                continue;
-              }
-            }
-          }
-
-          setState(() {
-            _messages.clear();
-            _messages.addAll(importedMessages);
-
-            _tags.clear();
-            // Limit to maximum 10 tags (excluding "All")
-            final tagsToAdd = importedTags
-                .where((tag) => tag != 'All')
-                .take(10)
-                .toList();
-            _tags.add('All'); // Always add "All" first
-            _tags.addAll(tagsToAdd);
-
-            // Show warning if some tags were excluded
-            if (importedTags.where((tag) => tag != 'All').length > 10) {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Only first 10 tags imported (maximum limit)',
-                    ),
-                    duration: Duration(seconds: 3),
-                  ),
-                );
-              }
-            }
-
-            _updateCachedListItems();
-            _selectedTag = 'All';
-            _selectedTagsForMessage.clear();
-          });
-
-          // Save imported data
-          await _saveData();
-
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Data imported successfully! (${importedMessages.length} messages)',
-                ),
-              ),
-            );
-          }
-        }
+        await _importCsvData(csvString);
       }
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+        ).showSnackBar(SnackBar(content: Text(l10n.importFailed(e.toString()))));
       }
     }
   }
@@ -1612,6 +1930,31 @@ class _MyHomePageState extends State<MyHomePage> {
     }
 
     return Scaffold(
+      floatingActionButton: _isAtBottom
+          ? null
+          : Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).padding.bottom + 80,
+              ),
+              child: FloatingActionButton(
+                mini: true,
+                onPressed: () {
+                  if (_scrollController.hasClients) {
+                    _scrollController.animateTo(
+                      _scrollController.position.maxScrollExtent,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                    );
+                  }
+                },
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+            ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: _isSearchExpanded
@@ -1666,7 +2009,7 @@ class _MyHomePageState extends State<MyHomePage> {
           IconButton(
             icon: const Icon(Icons.palette),
             onPressed: () => _showColorPickerDialog(),
-            tooltip: 'Change theme color',
+            tooltip: AppLocalizations.of(context)?.changeThemeColor ?? 'Change theme color',
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
@@ -1961,7 +2304,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                               ),
                                               onPressed: () =>
                                                   _copyMessage(message.text),
-                                              tooltip: 'Copy message',
+                                              tooltip: AppLocalizations.of(context)?.copyMessage ?? 'Copy message',
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(
                                                 minWidth: 24,
@@ -1993,30 +2336,30 @@ class _MyHomePageState extends State<MyHomePage> {
                                               ),
                                               iconSize: 16,
                                               itemBuilder: (context) => [
-                                                const PopupMenuItem(
+                                                PopupMenuItem(
                                                   value: 'edit',
                                                   child: Row(
                                                     children: [
-                                                      Icon(
+                                                      const Icon(
                                                         Icons.edit,
                                                         size: 20,
                                                       ),
-                                                      SizedBox(width: 8),
-                                                      Text('Edit'),
+                                                      const SizedBox(width: 8),
+                                                      Text(AppLocalizations.of(context)?.edit ?? 'Edit'),
                                                     ],
                                                   ),
                                                 ),
                                                 const PopupMenuDivider(),
-                                                const PopupMenuItem(
+                                                PopupMenuItem(
                                                   value: 'manage_tags',
                                                   child: Row(
                                                     children: [
-                                                      Icon(
+                                                      const Icon(
                                                         Icons.label,
                                                         size: 20,
                                                       ),
-                                                      SizedBox(width: 8),
-                                                      Text('Manage Tags'),
+                                                      const SizedBox(width: 8),
+                                                      Text(AppLocalizations.of(context)?.manageTags ?? 'Manage Tags'),
                                                     ],
                                                   ),
                                                 ),
@@ -2318,7 +2661,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            'New Tag',
+                                            AppLocalizations.of(context)?.newTag ?? 'New Tag',
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: Theme.of(context)
@@ -2356,7 +2699,9 @@ class _MyHomePageState extends State<MyHomePage> {
                         size: 18,
                       ),
                       label: Text(
-                        _isTagExpanded ? 'Hide tags' : 'Tag message',
+                        _isTagExpanded 
+                          ? (AppLocalizations.of(context)?.hideTags ?? 'Hide tags')
+                          : (AppLocalizations.of(context)?.tagMessage ?? 'Tag message'),
                         style: const TextStyle(fontSize: 13),
                       ),
                       style: TextButton.styleFrom(
@@ -2398,7 +2743,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               child: TextField(
                                 controller: _messageController,
                                 decoration: InputDecoration(
-                                  hintText: 'Type your message...',
+                                  hintText: AppLocalizations.of(context)?.typeYourMessage ?? 'Type your message...',
                                   hintStyle: TextStyle(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -2500,7 +2845,7 @@ class _MyHomePageState extends State<MyHomePage> {
             children: [
               Icon(Icons.palette, color: textColor),
               const SizedBox(width: 8),
-              Text('Choose Theme Color', style: TextStyle(color: textColor)),
+              Text(AppLocalizations.of(context)?.chooseThemeColor ?? 'Choose Theme Color', style: TextStyle(color: textColor)),
             ],
           ),
           content: SizedBox(
@@ -2571,7 +2916,7 @@ class _MyHomePageState extends State<MyHomePage> {
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               style: TextButton.styleFrom(foregroundColor: textColor),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
             ),
           ],
         );
@@ -2604,7 +2949,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 children: [
                   Icon(Icons.colorize, color: textColor),
                   const SizedBox(width: 8),
-                  Text('Custom Color', style: TextStyle(color: textColor)),
+                  Text(AppLocalizations.of(context)?.customColor ?? 'Custom Color', style: TextStyle(color: textColor)),
                 ],
               ),
               content: SizedBox(
@@ -2660,7 +3005,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         SizedBox(
                           width: 80,
                           child: Text(
-                            'Brightness:',
+                            AppLocalizations.of(context)?.brightness ?? 'Brightness:',
                             style: TextStyle(fontSize: 14, color: textColor),
                           ),
                         ),
@@ -2695,7 +3040,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: TextButton.styleFrom(foregroundColor: textColor),
-                  child: const Text('Cancel'),
+                  child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
                 ),
                 TextButton(
                   onPressed: () {
@@ -2703,7 +3048,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     Navigator.of(context).pop();
                   },
                   style: TextButton.styleFrom(foregroundColor: textColor),
-                  child: const Text('Apply'),
+                  child: Text(AppLocalizations.of(context)?.apply ?? 'Apply'),
                 ),
               ],
             );
@@ -2746,7 +3091,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Welcome to $appName!',
+                        AppLocalizations.of(context)?.welcomeToApp(appName) ?? 'Welcome to $appName!',
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
@@ -2762,81 +3107,91 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildTutorialItem(
-                          context,
-                          Icons.edit,
-                          'Create Messages',
-                          'Type your message in the input box at the bottom and tap the send button to save it.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.label,
-                          'Tag Messages',
-                          'Tap "Tag message" above the input box to assign tags to your messages. You can select multiple tags per message.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.filter_list,
-                          'Filter by Tags',
-                          'Tap any tag at the top to filter messages. Tap "All" to see all messages.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.search,
-                          'Search Messages',
-                          'Tap the search icon in the top-right corner to search through your messages. Search works with tag filters too.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.add_circle_outline,
-                          'Create New Tags',
-                          'In the tag selection area, tap "New Tag" to create custom tags (max 15 characters, up to 10 tags).',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.edit_note,
-                          'Edit Tags',
-                          'Long-press any tag in the filter row or tag selection area to edit or delete it.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.swipe_left,
-                          'Delete Messages',
-                          'Swipe left on any message to reveal the delete button.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.content_copy,
-                          'Copy Messages',
-                          'Tap the copy icon on any message to copy its text to the clipboard.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.link,
-                          'Open Links',
-                          'Long-press any message containing a link (https:// or http://) to open it in your browser.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.upload_file,
-                          'Export & Import',
-                          'Use the menu (⋮) in the top-right corner to export your data as CSV or import from a CSV file.',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildTutorialItem(
-                          context,
-                          Icons.label_outline,
-                          'Manage Message Tags',
-                          'Tap the "more options" icon (⋮) on any message to add or remove tags from it.',
+                        Builder(
+                          builder: (context) {
+                            final l10n = AppLocalizations.of(context)!;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.edit,
+                                  l10n.createMessages,
+                                  l10n.createMessagesDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.label,
+                                  l10n.tagMessages,
+                                  l10n.tagMessagesDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.filter_list,
+                                  l10n.filterByTags,
+                                  l10n.filterByTagsDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.search,
+                                  l10n.searchMessages,
+                                  l10n.searchMessagesDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.add_circle_outline,
+                                  l10n.createNewTags,
+                                  l10n.createNewTagsDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.edit_note,
+                                  l10n.editTags,
+                                  l10n.editTagsDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.swipe_left,
+                                  l10n.deleteMessages,
+                                  l10n.deleteMessagesDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.content_copy,
+                                  l10n.copyMessages,
+                                  l10n.copyMessagesDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.link,
+                                  l10n.openLinks,
+                                  l10n.openLinksDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.upload_file,
+                                  l10n.exportImport,
+                                  l10n.exportImportDescription,
+                                ),
+                                const SizedBox(height: 16),
+                                _buildTutorialItem(
+                                  context,
+                                  Icons.label_outline,
+                                  l10n.manageMessageTags,
+                                  l10n.manageMessageTagsDescription,
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -2859,7 +3214,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       ),
                     ),
                     child: Text(
-                      'Got it!',
+                      AppLocalizations.of(context)?.gotIt ?? 'Got it!',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -2925,6 +3280,106 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _QRCodeScannerScreen extends StatefulWidget {
+  final Function(String) onQRCodeDetected;
+
+  const _QRCodeScannerScreen({
+    required this.onQRCodeDetected,
+  });
+
+  @override
+  State<_QRCodeScannerScreen> createState() => _QRCodeScannerScreenState();
+}
+
+class _QRCodeScannerScreenState extends State<_QRCodeScannerScreen> {
+  late final MobileScannerController _controller;
+  bool _isProcessing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)?.scanQrCode ?? 'Scan QR Code'),
+      ),
+      body: MobileScanner(
+        controller: _controller,
+        onDetect: (capture) async {
+          // Prevent multiple simultaneous processing
+          if (_isProcessing) return;
+
+          try {
+            final List<Barcode> barcodes = capture.barcodes;
+            if (barcodes.isNotEmpty) {
+              final barcode = barcodes.first;
+              if (barcode.rawValue != null && barcode.rawValue!.isNotEmpty) {
+                _isProcessing = true;
+
+                // Stop the scanner before processing
+                await _controller.stop();
+
+                // Process the QR code
+                if (mounted) {
+                  widget.onQRCodeDetected(barcode.rawValue!);
+                }
+              }
+            }
+          } catch (e) {
+            _isProcessing = false;
+            // Handle detection error
+            if (mounted) {
+              final l10n = AppLocalizations.of(context)!;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.failedToImportQrCodeData(e.toString()))),
+              );
+            }
+          }
+        },
+        errorBuilder: (context, error, child) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                const SizedBox(height: 16),
+                      Text(
+                        error.errorDetails?.message ?? (AppLocalizations.of(context)?.cameraError ?? 'Camera error'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        AppLocalizations.of(context)?.pleaseGrantCameraPermission ?? 'Please grant camera permission in Settings',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                const SizedBox(height: 24),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(AppLocalizations.of(context)?.close ?? 'Close'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

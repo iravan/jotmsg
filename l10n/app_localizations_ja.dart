@@ -257,4 +257,50 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get other => 'その他';
+
+  @override
+  String get shareViaQrCode => 'QRコードで共有';
+
+  @override
+  String get scanQrCode => 'QRコードをスキャン';
+
+  @override
+  String get close => '閉じる';
+
+  @override
+  String get chooseThemeColor => 'テーマカラーを選択';
+
+  @override
+  String get customColor => 'カスタムカラー';
+
+  @override
+  String get apply => '適用';
+
+  @override
+  String get brightness => '明るさ：';
+
+  @override
+  String get noDataToShare => '共有するデータがありません';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'QRコードの生成に失敗しました：$error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'QRコードデータのインポートに失敗しました：$error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFSハッシュ：$hash\n\nQRコードをスキャンしてデータをインポート';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'QRコードをスキャンしてデータをインポート';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'データが大きすぎてQRコードにできません。代わりにエクスポート/インポートを使用してください。';
 }

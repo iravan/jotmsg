@@ -5,7 +5,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_hi.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
+import 'app_localizations_nl.dart';
+import 'app_localizations_pl.dart';
+import 'app_localizations_pt.dart';
+import 'app_localizations_ru.dart';
+import 'app_localizations_th.dart';
+import 'app_localizations_vi.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +106,26 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('hi'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('nl'),
+    Locale('pl'),
+    Locale('pt'),
+    Locale('ru'),
+    Locale('th'),
+    Locale('vi'),
+    Locale('zh'),
+    Locale('zh', 'CN'),
+    Locale('zh', 'HK'),
+    Locale('zh', 'TW'),
+  ];
 
   /// The application name
   ///
@@ -223,7 +256,7 @@ abstract class AppLocalizations {
   /// Tutorial description for export and import
   ///
   /// In en, this message translates to:
-  /// **'Use the menu (⋮) in the top-right corner to export your data as CSV or import from a CSV file.'**
+  /// **'Use the menu (⋮) in the top-right corner to export your data as CSV file or import from a CSV file.'**
   String get exportImportDescription;
 
   /// Tutorial item title for managing message tags
@@ -537,6 +570,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get other;
+
+  /// Menu item for sharing IPFS link via QR code
+  ///
+  /// In en, this message translates to:
+  /// **'Share via QR Code'**
+  String get shareViaQrCode;
+
+  /// Menu item for scanning QR code to import data from IPFS network
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR Code'**
+  String get scanQrCode;
+
+  /// Button text to close a dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// Dialog title for choosing theme color
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Theme Color'**
+  String get chooseThemeColor;
+
+  /// Button text for custom color picker
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Color'**
+  String get customColor;
+
+  /// Button text to apply changes
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// Label for brightness slider
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness:'**
+  String get brightness;
+
+  /// Error message when trying to share empty data
+  ///
+  /// In en, this message translates to:
+  /// **'No data to share'**
+  String get noDataToShare;
+
+  /// Error message when QR code generation fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to generate QR code: {error}'**
+  String failedToGenerateQrCode(String error);
+
+  /// Error message when QR code import fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to import QR code data: {error}'**
+  String failedToImportQrCodeData(String error);
+
+  /// Display text showing IPFS hash in QR code dialog
+  ///
+  /// In en, this message translates to:
+  /// **'IPFS Hash: {hash}\n\nScan this QR code to import data from IPFS network'**
+  String ipfsHashDisplay(String hash);
+
+  /// Instruction text for QR code scanning from IPFS
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code to import data from IPFS network'**
+  String get scanQrCodeToImport;
+
+  /// Error message when data is too large for QR code (deprecated - now always uses IPFS)
+  ///
+  /// In en, this message translates to:
+  /// **'Data too large for QR code. Please use export/import instead.'**
+  String get dataTooLargeForQrCode;
+
+  /// Description for QR code sharing feature in tutorial
+  ///
+  /// In en, this message translates to:
+  /// **'Share your data via IPFS link encoded in QR code. Others can scan the QR code to import your data from the IPFS network.'**
+  String get shareViaQrCodeDescription;
+
+  /// Description for QR code scanning feature in tutorial
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code containing an IPFS link to import data from the IPFS network.'**
+  String get scanQrCodeDescription;
+
+  /// Tooltip for theme color button
+  ///
+  /// In en, this message translates to:
+  /// **'Change theme color'**
+  String get changeThemeColor;
+
+  /// Tooltip for copy message button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get copyMessage;
+
+  /// Error message when camera fails
+  ///
+  /// In en, this message translates to:
+  /// **'Camera error'**
+  String get cameraError;
+
+  /// Message asking user to grant camera permission
+  ///
+  /// In en, this message translates to:
+  /// **'Please grant camera permission in Settings'**
+  String get pleaseGrantCameraPermission;
 }
 
 class _AppLocalizationsDelegate
@@ -549,18 +696,77 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'de',
+    'en',
+    'es',
+    'fr',
+    'hi',
+    'it',
+    'ja',
+    'ko',
+    'nl',
+    'pl',
+    'pt',
+    'ru',
+    'th',
+    'vi',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.countryCode) {
+          case 'CN':
+            return AppLocalizationsZhCn();
+          case 'HK':
+            return AppLocalizationsZhHk();
+          case 'TW':
+            return AppLocalizationsZhTw();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
+    case 'nl':
+      return AppLocalizationsNl();
+    case 'pl':
+      return AppLocalizationsPl();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'ru':
+      return AppLocalizationsRu();
+    case 'th':
+      return AppLocalizationsTh();
+    case 'vi':
+      return AppLocalizationsVi();
+    case 'zh':
+      return AppLocalizationsZh();
   }
 
   throw FlutterError(

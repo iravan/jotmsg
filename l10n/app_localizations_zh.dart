@@ -249,6 +249,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get other => '其他';
+
+  @override
+  String get shareViaQrCode => '通过二维码分享';
+
+  @override
+  String get scanQrCode => '扫描二维码';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get chooseThemeColor => '选择主题颜色';
+
+  @override
+  String get customColor => '自定义颜色';
+
+  @override
+  String get apply => '应用';
+
+  @override
+  String get brightness => '亮度：';
+
+  @override
+  String get noDataToShare => '没有可分享的数据';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return '生成二维码失败：$error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return '导入二维码数据失败：$error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS哈希：$hash\n\n扫描二维码以导入数据';
+  }
+
+  @override
+  String get scanQrCodeToImport => '扫描二维码以导入数据';
+
+  @override
+  String get dataTooLargeForQrCode => '数据太大，无法生成二维码。请改用导出/导入功能。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -496,6 +541,51 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get other => '其他';
+
+  @override
+  String get shareViaQrCode => '通过二维码分享';
+
+  @override
+  String get scanQrCode => '扫描二维码';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get chooseThemeColor => '选择主题颜色';
+
+  @override
+  String get customColor => '自定义颜色';
+
+  @override
+  String get apply => '应用';
+
+  @override
+  String get brightness => '亮度：';
+
+  @override
+  String get noDataToShare => '没有可分享的数据';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return '生成二维码失败：$error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return '导入二维码数据失败：$error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS哈希：$hash\n\n扫描二维码以导入数据';
+  }
+
+  @override
+  String get scanQrCodeToImport => '扫描二维码以导入数据';
+
+  @override
+  String get dataTooLargeForQrCode => '数据太大，无法生成二维码。请改用导出/导入功能。';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -743,6 +833,51 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get other => '其他';
+
+  @override
+  String get shareViaQrCode => '透過QR碼分享';
+
+  @override
+  String get scanQrCode => '掃描QR碼';
+
+  @override
+  String get close => '關閉';
+
+  @override
+  String get chooseThemeColor => '選擇主題顏色';
+
+  @override
+  String get customColor => '自訂顏色';
+
+  @override
+  String get apply => '套用';
+
+  @override
+  String get brightness => '亮度：';
+
+  @override
+  String get noDataToShare => '沒有可分享的資料';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return '產生QR碼失敗：$error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return '匯入QR碼資料失敗：$error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS雜湊：$hash\n\n掃描QR碼以匯入資料';
+  }
+
+  @override
+  String get scanQrCodeToImport => '掃描QR碼以匯入資料';
+
+  @override
+  String get dataTooLargeForQrCode => '資料太大，無法產生QR碼。請改用匯出/匯入功能。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -990,4 +1125,49 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get other => '其他';
+
+  @override
+  String get shareViaQrCode => '透過QR碼分享';
+
+  @override
+  String get scanQrCode => '掃描QR碼';
+
+  @override
+  String get close => '關閉';
+
+  @override
+  String get chooseThemeColor => '選擇主題顏色';
+
+  @override
+  String get customColor => '自訂顏色';
+
+  @override
+  String get apply => '套用';
+
+  @override
+  String get brightness => '亮度：';
+
+  @override
+  String get noDataToShare => '沒有可分享的資料';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return '產生QR碼失敗：$error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return '匯入QR碼資料失敗：$error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS雜湊：$hash\n\n掃描QR碼以匯入資料';
+  }
+
+  @override
+  String get scanQrCodeToImport => '掃描QR碼以匯入資料';
+
+  @override
+  String get dataTooLargeForQrCode => '資料太大，無法產生QR碼。請改用匯出/匯入功能。';
 }

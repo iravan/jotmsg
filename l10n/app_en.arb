@@ -89,7 +89,7 @@
   "@exportImport": {
     "description": "Tutorial item title for export and import"
   },
-  "exportImportDescription": "Use the menu (⋮) in the top-right corner to export your data as CSV or import from a CSV file.",
+  "exportImportDescription": "Use the menu (⋮) in the top-right corner to export your data as CSV file or import from a CSV file.",
   "@exportImportDescription": {
     "description": "Tutorial description for export and import"
   },
@@ -340,6 +340,97 @@
   "other": "Other",
   "@other": {
     "description": "Default tag name"
+  },
+  "shareViaQrCode": "Share via QR Code",
+  "@shareViaQrCode": {
+    "description": "Menu item for sharing IPFS link via QR code"
+  },
+  "scanQrCode": "Scan QR Code",
+  "@scanQrCode": {
+    "description": "Menu item for scanning QR code to import data from IPFS network"
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Button text to close a dialog"
+  },
+  "chooseThemeColor": "Choose Theme Color",
+  "@chooseThemeColor": {
+    "description": "Dialog title for choosing theme color"
+  },
+  "customColor": "Custom Color",
+  "@customColor": {
+    "description": "Button text for custom color picker"
+  },
+  "apply": "Apply",
+  "@apply": {
+    "description": "Button text to apply changes"
+  },
+  "brightness": "Brightness:",
+  "@brightness": {
+    "description": "Label for brightness slider"
+  },
+  "noDataToShare": "No data to share",
+  "@noDataToShare": {
+    "description": "Error message when trying to share empty data"
+  },
+  "failedToGenerateQrCode": "Failed to generate QR code: {error}",
+  "@failedToGenerateQrCode": {
+    "description": "Error message when QR code generation fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToImportQrCodeData": "Failed to import QR code data: {error}",
+  "@failedToImportQrCodeData": {
+    "description": "Error message when QR code import fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ipfsHashDisplay": "IPFS Hash: {hash}\n\nScan this QR code to import data from IPFS network",
+  "@ipfsHashDisplay": {
+    "description": "Display text showing IPFS hash in QR code dialog",
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "scanQrCodeToImport": "Scan QR code to import data from IPFS network",
+  "@scanQrCodeToImport": {
+    "description": "Instruction text for QR code scanning from IPFS"
+  },
+  "dataTooLargeForQrCode": "Data too large for QR code. Please use export/import instead.",
+  "@dataTooLargeForQrCode": {
+    "description": "Error message when data is too large for QR code (deprecated - now always uses IPFS)"
+  },
+  "shareViaQrCodeDescription": "Share your data via IPFS link encoded in QR code. Others can scan the QR code to import your data from the IPFS network.",
+  "@shareViaQrCodeDescription": {
+    "description": "Description for QR code sharing feature in tutorial"
+  },
+  "scanQrCodeDescription": "Scan a QR code containing an IPFS link to import data from the IPFS network.",
+  "@scanQrCodeDescription": {
+    "description": "Description for QR code scanning feature in tutorial"
+  },
+  "changeThemeColor": "Change theme color",
+  "@changeThemeColor": {
+    "description": "Tooltip for theme color button"
+  },
+  "copyMessage": "Copy message",
+  "@copyMessage": {
+    "description": "Tooltip for copy message button"
+  },
+  "cameraError": "Camera error",
+  "@cameraError": {
+    "description": "Error message when camera fails"
+  },
+  "pleaseGrantCameraPermission": "Please grant camera permission in Settings",
+  "@pleaseGrantCameraPermission": {
+    "description": "Message asking user to grant camera permission"
   }
 }
 

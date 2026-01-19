@@ -260,4 +260,50 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get other => 'Inne';
+
+  @override
+  String get shareViaQrCode => 'Udostępnij przez kod QR';
+
+  @override
+  String get scanQrCode => 'Skanuj kod QR';
+
+  @override
+  String get close => 'Zamknij';
+
+  @override
+  String get chooseThemeColor => 'Wybierz kolor motywu';
+
+  @override
+  String get customColor => 'Niestandardowy kolor';
+
+  @override
+  String get apply => 'Zastosuj';
+
+  @override
+  String get brightness => 'Jasność:';
+
+  @override
+  String get noDataToShare => 'Brak danych do udostępnienia';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'Nie udało się wygenerować kodu QR: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'Nie udało się zaimportować danych kodu QR: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'Hash IPFS: $hash\n\nSkanuj kod QR, aby zaimportować dane';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'Skanuj kod QR, aby zaimportować dane';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'Dane zbyt duże dla kodu QR. Proszę użyć eksportu/importu zamiast tego.';
 }

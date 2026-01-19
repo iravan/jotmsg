@@ -260,4 +260,50 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get other => 'अन्य';
+
+  @override
+  String get shareViaQrCode => 'QR कोड के माध्यम से साझा करें';
+
+  @override
+  String get scanQrCode => 'QR कोड स्कैन करें';
+
+  @override
+  String get close => 'बंद करें';
+
+  @override
+  String get chooseThemeColor => 'थीम रंग चुनें';
+
+  @override
+  String get customColor => 'कस्टम रंग';
+
+  @override
+  String get apply => 'लागू करें';
+
+  @override
+  String get brightness => 'चमक:';
+
+  @override
+  String get noDataToShare => 'साझा करने के लिए कोई डेटा नहीं';
+
+  @override
+  String failedToGenerateQrCode(String error) {
+    return 'QR कोड उत्पन्न करने में विफल: $error';
+  }
+
+  @override
+  String failedToImportQrCodeData(String error) {
+    return 'QR कोड डेटा आयात करने में विफल: $error';
+  }
+
+  @override
+  String ipfsHashDisplay(String hash) {
+    return 'IPFS हैश: $hash\n\nडेटा आयात करने के लिए QR कोड स्कैन करें';
+  }
+
+  @override
+  String get scanQrCodeToImport => 'डेटा आयात करने के लिए QR कोड स्कैन करें';
+
+  @override
+  String get dataTooLargeForQrCode =>
+      'QR कोड के लिए डेटा बहुत बड़ा है। कृपया इसके बजाय निर्यात/आयात का उपयोग करें।';
 }
