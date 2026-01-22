@@ -50,7 +50,7 @@ android {
     }
     
     // Ensure native libraries are aligned for 16 KB page sizes (required for Android 15+)
-    // This works together with android.bundle.enableUncompressedNativeLibs=false in gradle.properties
+    // AGP 8.1+ defaults to uncompressed native libs, and useLegacyPackaging=false ensures proper alignment
     packaging {
         jniLibs {
             useLegacyPackaging = false

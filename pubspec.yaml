@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.3+7
+version: 1.0.4+8
 
 environment:
   sdk: ^3.10.4
@@ -108,8 +108,16 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
+  image_path: "assets/icon/app_icon.png"
+  image_path_android: "assets/icon/app_icon_no_bg.png"
   image_path_ios: "assets/icon/app_icon.png"
   remove_alpha_ios: true
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  # Use app's primary color (Material Blue) for adaptive icon background
+  adaptive_icon_background: "#2196F3"
+  # Optional: Create app_icon_foreground.png for better Android adaptive icon
+  # This should be your icon design with transparent background (centered, ~70% of canvas)
+  # adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
   web:
     generate: true
     image_path: "assets/icon/app_icon.png"
@@ -125,8 +133,3 @@ flutter_launcher_icons:
   linux:
     generate: true
     image_path: "assets/icon/app_icon.png"
-  image_path: "assets/icon/app_icon.png"
-  min_sdk_android: 21 # android min sdk min:16, default 21
-  adaptive_icon_background: "#ffffff"
-  # Optional: Create app_icon_foreground.png for better Android adaptive icon
-  # adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
