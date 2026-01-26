@@ -315,6 +315,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get changeThemeColor => '테마 색상 변경';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => '메시지 복사';
 
   @override

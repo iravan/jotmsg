@@ -316,6 +316,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get changeThemeColor => 'テーマカラーを変更';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'メッセージをコピー';
 
   @override

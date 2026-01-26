@@ -319,6 +319,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get changeThemeColor => 'Zmień kolor motywu';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'Kopiuj wiadomość';
 
   @override

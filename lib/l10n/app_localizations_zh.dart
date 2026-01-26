@@ -306,6 +306,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get changeThemeColor => '更改主题颜色';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => '复制消息';
 
   @override

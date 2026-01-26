@@ -319,6 +319,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get changeThemeColor => 'थीम रंग बदलें';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'संदेश कॉपी करें';
 
   @override

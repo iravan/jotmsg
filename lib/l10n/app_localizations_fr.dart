@@ -322,6 +322,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get changeThemeColor => 'Changer la couleur du thème';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'Copier le message';
 
   @override

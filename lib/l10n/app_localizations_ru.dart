@@ -319,6 +319,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get changeThemeColor => 'Изменить цвет темы';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'Копировать сообщение';
 
   @override

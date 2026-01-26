@@ -320,6 +320,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get changeThemeColor => 'Cambiar color del tema';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'Copiar mensaje';
 
   @override

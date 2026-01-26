@@ -319,6 +319,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get changeThemeColor => 'Themakleur wijzigen';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'Bericht kopiëren';
 
   @override

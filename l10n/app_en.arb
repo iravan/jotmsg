@@ -420,6 +420,10 @@
   "@changeThemeColor": {
     "description": "Tooltip for theme color button"
   },
+  "changeTagColor": "Change Tag Color",
+  "@changeTagColor": {
+    "description": "Button text for changing tag color"
+  },
   "copyMessage": "Copy message",
   "@copyMessage": {
     "description": "Tooltip for copy message button"

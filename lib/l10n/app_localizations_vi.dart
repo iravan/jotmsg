@@ -320,6 +320,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get changeThemeColor => 'Thay đổi màu chủ đề';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'Sao chép tin nhắn';
 
   @override

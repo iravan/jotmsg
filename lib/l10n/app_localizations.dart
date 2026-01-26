@@ -667,6 +667,12 @@ abstract class AppLocalizations {
   /// **'Change theme color'**
   String get changeThemeColor;
 
+  /// Button text for changing tag color
+  ///
+  /// In en, this message translates to:
+  /// **'Change Tag Color'**
+  String get changeTagColor;
+
   /// Tooltip for copy message button
   ///
   /// In en, this message translates to:

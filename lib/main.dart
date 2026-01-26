@@ -540,6 +540,7 @@ class _MyHomePageState extends State<MyHomePage> {
   String _selectedTag = 'All';
   bool _isTagExpanded = false;
   List<String> _selectedTagsForMessage = [];
+  Map<String, int> _tagColors = {}; // Store tag colors: tag name -> color value
   List<_ListItem>? _cachedListItems;
   String? _animatingMessageId;
   bool _isFlashingAll = false;
@@ -634,6 +635,20 @@ class _MyHomePageState extends State<MyHomePage> {
       });
     }
 
+    // Load tag colors
+    final tagColorsJson = prefs.getString('tagColors');
+    if (tagColorsJson != null) {
+      final Map<String, dynamic> colorsMap = json.decode(tagColorsJson);
+      setState(() {
+        _tagColors.clear();
+        colorsMap.forEach((key, value) {
+          if (_tags.contains(key)) {
+            _tagColors[key] = value as int;
+          }
+        });
+      });
+    }
+
     // Check if this is the first run
     final isFirstRun = prefs.getBool('isFirstRun');
     if (isFirstRun == null || isFirstRun == true) {
@@ -675,6 +690,10 @@ class _MyHomePageState extends State<MyHomePage> {
     // Save selected tags for message
     final selectedTagsJson = json.encode(_selectedTagsForMessage);
     await prefs.setString('selectedTagsForMessage', selectedTagsJson);
+
+    // Save tag colors
+    final tagColorsJson = json.encode(_tagColors);
+    await prefs.setString('tagColors', tagColorsJson);
   }
 
   void _sendMessage() {
@@ -874,58 +893,76 @@ class _MyHomePageState extends State<MyHomePage> {
                       }
                     });
                   },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest
-                                .withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.3)
-                            : Theme.of(
-                                context,
-                              ).colorScheme.outline.withValues(alpha: 0.2),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.label,
-                          size: 14,
-                          color: isSelected
+                  child: Builder(
+                    builder: (context) {
+                      // Get custom tag color if available
+                      final tagColorValue = _tagColors[tag];
+                      final tagColor = tagColorValue != null
+                          ? Color(tagColorValue)
+                          : null;
+                      // Determine colors
+                      final backgroundColor = tagColor != null
+                          ? (isSelected
+                              ? tagColor.withValues(alpha: 0.3)
+                              : tagColor.withValues(alpha: 0.15))
+                          : (isSelected
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withValues(alpha: 0.5));
+                      final borderColor = tagColor != null
+                          ? (isSelected
+                              ? tagColor.withValues(alpha: 0.6)
+                              : tagColor.withValues(alpha: 0.3))
+                          : (isSelected
+                              ? Theme.of(
+                                  context,
+                                ).colorScheme.primary.withValues(alpha: 0.3)
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.outline.withValues(alpha: 0.2));
+                      final textIconColor = tagColor != null && isSelected
+                          ? tagColor
+                          : (isSelected
                               ? Theme.of(context).colorScheme.onPrimaryContainer
                               : Theme.of(
                                   context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.7),
+                                ).colorScheme.onSurface.withValues(alpha: 0.7));
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          tag,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isSelected
-                                ? Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimaryContainer
-                                : Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.7),
-                            fontWeight: FontWeight.w500,
+                        decoration: BoxDecoration(
+                          color: backgroundColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: borderColor,
+                            width: 1,
                           ),
                         ),
-                      ],
-                    ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.label,
+                              size: 14,
+                              color: textIconColor,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              tag,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: textIconColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 );
               }).toList(),
@@ -1016,19 +1053,65 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _showCreateTagDialog() {
     final TextEditingController tagController = TextEditingController();
+    int? selectedColorValue;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.createNewTag ?? 'Create New Tag'),
-        content: TextField(
-          controller: tagController,
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
-            border: OutlineInputBorder(),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(AppLocalizations.of(context)?.createNewTag ?? 'Create New Tag'),
+          content: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: tagController,
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
+                    border: const OutlineInputBorder(),
+                  ),
+                  maxLength: 15,
+                  autofocus: true,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Material(
+                color: selectedColorValue != null
+                    ? Color(selectedColorValue!).withValues(alpha: 0.1)
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  onTap: () => _showTagColorPickerDialogForTag(
+                    null,
+                    (colorValue) {
+                      setDialogState(() {
+                        selectedColorValue = colorValue;
+                      });
+                    },
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: selectedColorValue != null
+                            ? Color(selectedColorValue!)
+                            : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                        width: 1.5,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.palette_outlined,
+                      size: 20,
+                      color: selectedColorValue != null
+                          ? Color(selectedColorValue!)
+                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          maxLength: 15,
-          autofocus: true,
-        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -1058,6 +1141,10 @@ class _MyHomePageState extends State<MyHomePage> {
                     if (!_selectedTagsForMessage.contains(newTag)) {
                       _selectedTagsForMessage.add(newTag);
                     }
+                    // Set tag color if one was selected
+                    if (selectedColorValue != null) {
+                      _tagColors[newTag] = selectedColorValue!;
+                    }
                   }
                 });
                 _saveData();
@@ -1067,7 +1154,173 @@ class _MyHomePageState extends State<MyHomePage> {
             child: Text(AppLocalizations.of(context)?.create ?? 'Create'),
           ),
         ],
+        ),
       ),
+    );
+  }
+
+  void _showTagColorPickerDialogForTag(String? tag, Function(int?) onColorSelected) {
+    final colorOptions = [
+      const Color(0xFF2196F3), // Blue
+      const Color(0xFF4CAF50), // Green
+      const Color(0xFF9C27B0), // Purple
+      const Color(0xFFF44336), // Red
+      const Color(0xFFFF9800), // Orange
+      const Color(0xFF00BCD4), // Cyan
+      const Color(0xFFFFD6CF), // Pink
+      const Color(0xFF795548), // Brown
+      const Color(0xFF607D8B), // Blue Grey
+      const Color(0xFF009688), // Teal
+      const Color(0xFFFFC107), // Amber
+      const Color(0xFF3F51B5), // Indigo
+      const Color(0xFFE91E63), // Pink
+      const Color(0xFF9E9E9E), // Grey
+      const Color(0xFF000000), // Black
+      Colors.transparent, // Reset to default
+    ];
+
+    final textColor = Theme.of(context).colorScheme.onSurface;
+    final currentColorValue = tag != null ? _tagColors[tag] : null;
+    final currentColor = currentColorValue != null
+        ? Color(currentColorValue)
+        : null;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Row(
+                children: [
+                  Icon(Icons.palette, color: textColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tag != null
+                          ? '${AppLocalizations.of(context)?.changeTagColor ?? 'Change Tag Color'}: $tag'
+                          : (AppLocalizations.of(context)?.changeTagColor ?? 'Change Tag Color'),
+                      style: TextStyle(color: textColor),
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: colorOptions.map((color) {
+                    final isSelected = currentColor != null &&
+                        color != Colors.transparent &&
+                        color.value == currentColorValue;
+                    final isReset = color == Colors.transparent &&
+                        currentColor != null;
+                    return GestureDetector(
+                      onTap: () {
+                        if (color == Colors.transparent) {
+                          onColorSelected(null);
+                        } else {
+                          onColorSelected(color.value);
+                        }
+                        Navigator.of(context).pop();
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: color == Colors.transparent
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                              : color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected || isReset
+                                ? Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                : Colors.transparent,
+                            width: isSelected || isReset ? 3 : 0,
+                          ),
+                          boxShadow: isSelected || isReset
+                              ? [
+                                  BoxShadow(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.3),
+                                    blurRadius: 4,
+                                    spreadRadius: 1,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: color == Colors.transparent
+                            ? Icon(
+                                Icons.refresh,
+                                size: 20,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface,
+                              )
+                            : null,
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: TextButton.styleFrom(foregroundColor: textColor),
+                  child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showTagColorPickerDialog() {
+    // Only show dialog if a specific tag is selected (not "All")
+    if (_selectedTag == 'All') return;
+    _showTagColorPickerDialogForTag(_selectedTag, (colorValue) {
+      setState(() {
+        if (colorValue == null) {
+          _tagColors.remove(_selectedTag);
+        } else {
+          _tagColors[_selectedTag] = colorValue;
+        }
+        _saveData();
+      });
+    });
+  }
+
+  void _scrollToTag(int tagIndex) {
+    // Scroll to the selected tag in the filter section
+    if (!_filterScrollController.hasClients) return;
+    
+    // Estimate tag width (padding + icon + text + spacing)
+    // Average tag width is approximately 80-100 pixels
+    const double estimatedTagWidth = 90.0;
+    const double tagPadding = 4.0 * 2; // horizontal padding on both sides
+    
+    // Calculate scroll position
+    final double scrollPosition = (tagIndex * (estimatedTagWidth + tagPadding)) - 
+        (MediaQuery.of(context).size.width / 2) + (estimatedTagWidth / 2);
+    
+    // Ensure scroll position is within bounds
+    final double maxScroll = _filterScrollController.position.maxScrollExtent;
+    final double clampedPosition = scrollPosition.clamp(0.0, maxScroll);
+    
+    _filterScrollController.animateTo(
+      clampedPosition,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
     );
   }
 
@@ -1077,29 +1330,83 @@ class _MyHomePageState extends State<MyHomePage> {
     final TextEditingController tagController = TextEditingController(
       text: oldTag,
     );
+    int? currentColorValue = _tagColors[oldTag];
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.editTag ?? 'Edit Tag'),
-        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: tagController,
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
-                border: const OutlineInputBorder(),
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 12,
-                ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(AppLocalizations.of(context)?.editTag ?? 'Edit Tag'),
+          contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: tagController,
+                      decoration: InputDecoration(
+                        hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                      maxLength: 15,
+                      autofocus: true,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: currentColorValue != null
+                        ? Color(currentColorValue!).withValues(alpha: 0.1)
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                    child: InkWell(
+                      onTap: () => _showTagColorPickerDialogForTag(
+                        oldTag,
+                        (colorValue) {
+                          setDialogState(() {
+                            currentColorValue = colorValue;
+                          });
+                          setState(() {
+                            if (colorValue == null) {
+                              _tagColors.remove(oldTag);
+                            } else {
+                              _tagColors[oldTag] = colorValue;
+                            }
+                            _saveData();
+                          });
+                        },
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: currentColorValue != null
+                                ? Color(currentColorValue!)
+                                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.palette_outlined,
+                          size: 20,
+                          color: currentColorValue != null
+                              ? Color(currentColorValue!)
+                              : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              maxLength: 15,
-              autofocus: true,
-            ),
             const SizedBox(height: 8),
             // Delete button aligned to right
             Align(
@@ -1200,6 +1507,7 @@ class _MyHomePageState extends State<MyHomePage> {
             child: Text(AppLocalizations.of(context)?.save ?? 'Save'),
           ),
         ],
+        ),
       ),
     );
   }
@@ -2063,9 +2371,9 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
       body: Column(
         children: [
-          // Filter tags at the top
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              // Filter tags at the top
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               border: Border(
@@ -2081,7 +2389,9 @@ class _MyHomePageState extends State<MyHomePage> {
               controller: _filterScrollController,
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: _tags.map((tag) {
+                children: _tags.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final tag = entry.value;
                   final isSelected = _selectedTag == tag;
                   final isFlashing = _isFlashingAll && tag == 'All';
                   return Padding(
@@ -2091,6 +2401,8 @@ class _MyHomePageState extends State<MyHomePage> {
                         setState(() {
                           _selectedTag = tag;
                           _updateCachedListItems();
+                          // Scroll to selected tag
+                          _scrollToTag(index);
                         });
                       },
                       onLongPress: () => _showEditTagDialog(tag),
@@ -2103,35 +2415,61 @@ class _MyHomePageState extends State<MyHomePage> {
                         curve: Curves.easeOut,
                         builder: (context, value, child) {
                           final flashOpacity = isFlashing ? (1.0 - value) : 0.0;
+                          // Get custom tag color if available
+                          final tagColorValue = _tagColors[tag];
+                          final tagColor = tagColorValue != null
+                              ? Color(tagColorValue)
+                              : null;
+                          // Determine background color
+                          final backgroundColor = tagColor != null
+                              ? (isSelected
+                                  ? tagColor.withValues(alpha: 0.3)
+                                  : tagColor.withValues(alpha: 0.15))
+                              : Color.lerp(
+                                  isSelected
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.primaryContainer
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest
+                                          .withValues(alpha: 0.5),
+                                  Theme.of(context).colorScheme.primary,
+                                  flashOpacity * 0.5, // Flash intensity
+                                );
+                          // Determine border color
+                          final borderColor = tagColor != null
+                              ? (isSelected
+                                  ? tagColor.withValues(alpha: 0.6)
+                                  : tagColor.withValues(alpha: 0.3))
+                              : Color.lerp(
+                                  isSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                          .withValues(alpha: 0.3)
+                                      : Theme.of(context).colorScheme.outline
+                                          .withValues(alpha: 0.2),
+                                  Theme.of(context).colorScheme.primary,
+                                  flashOpacity,
+                                );
+                          // Determine text/icon color
+                          final textIconColor = tagColor != null && isSelected
+                              ? tagColor
+                              : (isSelected
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimaryContainer
+                                  : Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.7));
                           return Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: Color.lerp(
-                                isSelected
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.primaryContainer
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHighest
-                                          .withValues(alpha: 0.5),
-                                Theme.of(context).colorScheme.primary,
-                                flashOpacity * 0.5, // Flash intensity
-                              ),
+                              color: backgroundColor,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Color.lerp(
-                                  isSelected
-                                      ? Theme.of(context).colorScheme.primary
-                                            .withValues(alpha: 0.3)
-                                      : Theme.of(context).colorScheme.outline
-                                            .withValues(alpha: 0.2),
-                                  Theme.of(context).colorScheme.primary,
-                                  flashOpacity,
-                                )!,
+                                color: borderColor!,
                                 width: 1,
                               ),
                             ),
@@ -2141,27 +2479,15 @@ class _MyHomePageState extends State<MyHomePage> {
                                 Icon(
                                   Icons.label,
                                   size: 14,
-                                  color: isSelected
-                                      ? Theme.of(
-                                          context,
-                                        ).colorScheme.onPrimaryContainer
-                                      : Theme.of(context).colorScheme.onSurface
-                                            .withValues(alpha: 0.7),
+                                  color: textIconColor,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   tag,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: isSelected
-                                        ? Theme.of(
-                                            context,
-                                          ).colorScheme.onPrimaryContainer
-                                        : Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withValues(alpha: 0.7),
-                                    fontWeight: FontWeight.w500,
+                                    color: textIconColor,
+                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                   ),
                                 ),
                               ],
@@ -2173,10 +2499,10 @@ class _MyHomePageState extends State<MyHomePage> {
                   );
                 }).toList(),
               ),
+              ),
             ),
-          ),
           // Message list in the middle
-          Expanded(
+              Expanded(
             child: _filteredMessages.isEmpty
                 ? Center(
                     child: Text(
@@ -2381,23 +2707,41 @@ class _MyHomePageState extends State<MyHomePage> {
                                             spacing: 6,
                                             runSpacing: 6,
                                             children: message.tags.map((tag) {
-                                              return Container(
+                                              // Get custom tag color if available
+                                              final tagColorValue = _tagColors[tag];
+                                              final tagColor = tagColorValue != null
+                                                  ? Color(tagColorValue)
+                                                  : null;
+                                              final backgroundColor = tagColor != null
+                                                  ? tagColor.withValues(alpha: 0.3)
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .primaryContainer;
+                                              final borderColor = tagColor != null
+                                                  ? tagColor.withValues(alpha: 0.6)
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .primary
+                                                      .withValues(alpha: 0.3);
+                                              final textIconColor = tagColor != null
+                                                  ? tagColor
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .onPrimaryContainer;
+                                              // Make tag clickable when "All" is selected
+                                              final isClickable = _selectedTag == 'All';
+                                              final tagWidget = Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
                                                       horizontal: 10,
                                                       vertical: 5,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .primaryContainer,
+                                                  color: backgroundColor,
                                                   borderRadius:
                                                       BorderRadius.circular(12),
                                                   border: Border.all(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .primary
-                                                        .withValues(alpha: 0.3),
+                                                    color: borderColor,
                                                     width: 1,
                                                   ),
                                                 ),
@@ -2408,18 +2752,14 @@ class _MyHomePageState extends State<MyHomePage> {
                                                     Icon(
                                                       Icons.label,
                                                       size: 12,
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onPrimaryContainer,
+                                                      color: textIconColor,
                                                     ),
                                                     const SizedBox(width: 4),
                                                     Text(
                                                       tag,
                                                       style: TextStyle(
                                                         fontSize: 10,
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .onPrimaryContainer,
+                                                        color: textIconColor,
                                                         fontWeight:
                                                             FontWeight.w500,
                                                       ),
@@ -2427,6 +2767,33 @@ class _MyHomePageState extends State<MyHomePage> {
                                                   ],
                                                 ),
                                               );
+                                              
+                                              if (isClickable) {
+                                                return GestureDetector(
+                                                  onTap: () {
+                                                    setState(() {
+                                                      _selectedTag = tag;
+                                                      _updateCachedListItems();
+                                                      // Scroll to selected tag in filter section
+                                                      final tagIndex = _tags.indexOf(tag);
+                                                      if (tagIndex != -1) {
+                                                        _scrollToTag(tagIndex);
+                                                      }
+                                                      // Scroll to top to show filtered results
+                                                      if (_scrollController.hasClients) {
+                                                        _scrollController.animateTo(
+                                                          0,
+                                                          duration: const Duration(milliseconds: 300),
+                                                          curve: Curves.easeOut,
+                                                        );
+                                                      }
+                                                    });
+                                                  },
+                                                  child: tagWidget,
+                                                );
+                                              } else {
+                                                return tagWidget;
+                                              }
                                             }).toList(),
                                           ),
                                         ),
@@ -2440,9 +2807,9 @@ class _MyHomePageState extends State<MyHomePage> {
                       );
                     },
                   ),
-          ),
-          // Input area at the bottom
-          SafeArea(
+              ),
+              // Input area at the bottom
+              SafeArea(
             top: false,
             child: Container(
               decoration: BoxDecoration(
@@ -2513,7 +2880,7 @@ class _MyHomePageState extends State<MyHomePage> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'Select tags:',
+                                AppLocalizations.of(context)?.selectTags ?? 'Select tags:',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       fontSize: 11,
@@ -2552,80 +2919,86 @@ class _MyHomePageState extends State<MyHomePage> {
                                       },
                                       onLongPress: () =>
                                           _showEditTagDialog(tag),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color:
-                                              _selectedTagsForMessage.contains(
-                                                tag,
-                                              )
-                                              ? Theme.of(
-                                                  context,
-                                                ).colorScheme.primaryContainer
-                                              : Theme.of(context)
-                                                    .colorScheme
-                                                    .surfaceContainerHighest
-                                                    .withValues(alpha: 0.5),
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          border: Border.all(
-                                            color:
-                                                _selectedTagsForMessage
-                                                    .contains(tag)
-                                                ? Theme.of(context)
+                                      child: Builder(
+                                        builder: (context) {
+                                          final isSelected = _selectedTagsForMessage.contains(tag);
+                                          // Get custom tag color if available
+                                          final tagColorValue = _tagColors[tag];
+                                          final tagColor = tagColorValue != null
+                                              ? Color(tagColorValue)
+                                              : null;
+                                          // Determine colors
+                                          final backgroundColor = tagColor != null
+                                              ? (isSelected
+                                                  ? tagColor.withValues(alpha: 0.3)
+                                                  : tagColor.withValues(alpha: 0.15))
+                                              : (isSelected
+                                                  ? Theme.of(
+                                                      context,
+                                                    ).colorScheme.primaryContainer
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .surfaceContainerHighest
+                                                      .withValues(alpha: 0.5));
+                                          final borderColor = tagColor != null
+                                              ? (isSelected
+                                                  ? tagColor.withValues(alpha: 0.6)
+                                                  : tagColor.withValues(alpha: 0.3))
+                                              : (isSelected
+                                                  ? Theme.of(context)
                                                       .colorScheme
                                                       .primary
                                                       .withValues(alpha: 0.3)
-                                                : Theme.of(context)
+                                                  : Theme.of(context)
                                                       .colorScheme
                                                       .outline
-                                                      .withValues(alpha: 0.2),
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.label,
-                                              size: 12,
-                                              color:
-                                                  _selectedTagsForMessage
-                                                      .contains(tag)
+                                                      .withValues(alpha: 0.2));
+                                          final textIconColor = tagColor != null && isSelected
+                                              ? tagColor
+                                              : (isSelected
                                                   ? Theme.of(context)
-                                                        .colorScheme
-                                                        .onPrimaryContainer
+                                                      .colorScheme
+                                                      .onPrimaryContainer
                                                   : Theme.of(context)
-                                                        .colorScheme
-                                                        .onSurface
-                                                        .withValues(alpha: 0.7),
+                                                      .colorScheme
+                                                      .onSurface
+                                                      .withValues(alpha: 0.7));
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 5,
                                             ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              tag,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color:
-                                                    _selectedTagsForMessage
-                                                        .contains(tag)
-                                                    ? Theme.of(context)
-                                                          .colorScheme
-                                                          .onPrimaryContainer
-                                                    : Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface
-                                                          .withValues(
-                                                            alpha: 0.7,
-                                                          ),
-                                                fontWeight: FontWeight.w500,
+                                            decoration: BoxDecoration(
+                                              color: backgroundColor,
+                                              borderRadius: BorderRadius.circular(
+                                                12,
+                                              ),
+                                              border: Border.all(
+                                                color: borderColor,
+                                                width: 1,
                                               ),
                                             ),
-                                          ],
-                                        ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.label,
+                                                  size: 12,
+                                                  color: textIconColor,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  tag,
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: textIconColor,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ),
@@ -2812,9 +3185,9 @@ class _MyHomePageState extends State<MyHomePage> {
                 ],
               ),
             ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 

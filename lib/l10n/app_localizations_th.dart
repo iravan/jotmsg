@@ -318,6 +318,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get changeThemeColor => 'เปลี่ยนสีธีม';
 
   @override
+  String get changeTagColor => 'Change Tag Color';
+
+  @override
   String get copyMessage => 'คัดลอกข้อความ';
 
   @override
