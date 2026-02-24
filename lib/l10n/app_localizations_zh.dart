@@ -306,7 +306,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get changeThemeColor => '更改主题颜色';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => '更改标签颜色';
 
   @override
   String get copyMessage => '复制消息';
@@ -316,6 +316,66 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pleaseGrantCameraPermission => '请在设置中授予相机权限';
+
+  @override
+  String get drawing => '绘图';
+
+  @override
+  String get drawingEmpty => '绘图为空';
+
+  @override
+  String get drawingNotFound => '未找到绘图';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get formatBold => '粗体';
+
+  @override
+  String get formatItalic => '斜体';
+
+  @override
+  String get photos => '照片';
+
+  @override
+  String get photoAccessDenied => '已拒绝照片访问。请在设置中允许。';
+
+  @override
+  String get photoPickerFailed => '无法打开照片选择器';
+
+  @override
+  String get changeAppIcon => '更换应用图标';
+
+  @override
+  String get chooseAppIcon => '选择应用图标';
+
+  @override
+  String get chooseAppIconHint => '选择在主屏幕上显示的应用图标。';
+
+  @override
+  String get appIconDefaultDesc => 'JotMsg 默认图标';
+
+  @override
+  String get appIconAlternateDesc => '备选风格图标';
+
+  @override
+  String get appIconAlternate2 => '备选 2';
+
+  @override
+  String get appIconAlternate2Desc => '第二个备选图标';
+
+  @override
+  String get appIconChangeNotSupported => '此设备不支持更换应用图标。';
+
+  @override
+  String get appIconDefault => '默认';
+
+  @override
+  String get appIconAlternate => '备选';
+
+  @override
+  String get appIconChanged => '应用图标已更换。';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -620,6 +680,9 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get changeThemeColor => '更改主题颜色';
 
   @override
+  String get changeTagColor => '更改标签颜色';
+
+  @override
   String get copyMessage => '复制消息';
 
   @override
@@ -627,6 +690,66 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get pleaseGrantCameraPermission => '请在设置中授予相机权限';
+
+  @override
+  String get drawing => '绘图';
+
+  @override
+  String get drawingEmpty => '绘图为空';
+
+  @override
+  String get drawingNotFound => '未找到绘图';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get formatBold => '粗体';
+
+  @override
+  String get formatItalic => '斜体';
+
+  @override
+  String get photos => '照片';
+
+  @override
+  String get photoAccessDenied => '已拒绝照片访问。请在设置中允许。';
+
+  @override
+  String get photoPickerFailed => '无法打开照片选择器';
+
+  @override
+  String get changeAppIcon => '更换应用图标';
+
+  @override
+  String get chooseAppIcon => '选择应用图标';
+
+  @override
+  String get chooseAppIconHint => '选择在主屏幕上显示的应用图标。';
+
+  @override
+  String get appIconDefaultDesc => 'JotMsg 默认图标';
+
+  @override
+  String get appIconAlternateDesc => '备选风格图标';
+
+  @override
+  String get appIconAlternate2 => '备选 2';
+
+  @override
+  String get appIconAlternate2Desc => '第二个备选图标';
+
+  @override
+  String get appIconChangeNotSupported => '此设备不支持更换应用图标。';
+
+  @override
+  String get appIconDefault => '默认';
+
+  @override
+  String get appIconAlternate => '备选';
+
+  @override
+  String get appIconChanged => '应用图标已更换。';
 }
 
 /// The translations for Chinese, as used in Hong Kong (`zh_HK`).
@@ -931,6 +1054,9 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get changeThemeColor => '更改主題顏色';
 
   @override
+  String get changeTagColor => '更改標籤顏色';
+
+  @override
   String get copyMessage => '複製訊息';
 
   @override
@@ -938,6 +1064,66 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get pleaseGrantCameraPermission => '請在設定中授予相機權限';
+
+  @override
+  String get drawing => '繪圖';
+
+  @override
+  String get drawingEmpty => '繪圖為空';
+
+  @override
+  String get drawingNotFound => '未找到繪圖';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get formatBold => '粗體';
+
+  @override
+  String get formatItalic => '斜體';
+
+  @override
+  String get photos => '相片';
+
+  @override
+  String get photoAccessDenied => '已拒絕相片存取。請在設定中允許。';
+
+  @override
+  String get photoPickerFailed => '無法開啟相片選擇器';
+
+  @override
+  String get changeAppIcon => '更換應用程式圖示';
+
+  @override
+  String get chooseAppIcon => '選擇應用程式圖示';
+
+  @override
+  String get chooseAppIconHint => '選擇在主畫面上顯示的圖示。';
+
+  @override
+  String get appIconDefaultDesc => 'JotMsg 預設圖示';
+
+  @override
+  String get appIconAlternateDesc => '備選風格圖示';
+
+  @override
+  String get appIconAlternate2 => '備選 2';
+
+  @override
+  String get appIconAlternate2Desc => '第二個備選圖示';
+
+  @override
+  String get appIconChangeNotSupported => '此裝置不支援更換應用程式圖示。';
+
+  @override
+  String get appIconDefault => '預設';
+
+  @override
+  String get appIconAlternate => '備選';
+
+  @override
+  String get appIconChanged => '已更換應用程式圖示。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -1242,6 +1428,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get changeThemeColor => '更改主題顏色';
 
   @override
+  String get changeTagColor => '更改標籤顏色';
+
+  @override
   String get copyMessage => '複製訊息';
 
   @override
@@ -1249,4 +1438,64 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pleaseGrantCameraPermission => '請在設定中授予相機權限';
+
+  @override
+  String get drawing => '繪圖';
+
+  @override
+  String get drawingEmpty => '繪圖為空';
+
+  @override
+  String get drawingNotFound => '未找到繪圖';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get formatBold => '粗體';
+
+  @override
+  String get formatItalic => '斜體';
+
+  @override
+  String get photos => '相片';
+
+  @override
+  String get photoAccessDenied => '已拒絕相片存取。請在設定中允許。';
+
+  @override
+  String get photoPickerFailed => '無法開啟相片選擇器';
+
+  @override
+  String get changeAppIcon => '更換應用程式圖示';
+
+  @override
+  String get chooseAppIcon => '選擇應用程式圖示';
+
+  @override
+  String get chooseAppIconHint => '選擇在主畫面上顯示的圖示。';
+
+  @override
+  String get appIconDefaultDesc => 'JotMsg 預設圖示';
+
+  @override
+  String get appIconAlternateDesc => '備選風格圖示';
+
+  @override
+  String get appIconAlternate2 => '備選 2';
+
+  @override
+  String get appIconAlternate2Desc => '第二個備選圖示';
+
+  @override
+  String get appIconChangeNotSupported => '此裝置不支援更換應用程式圖示。';
+
+  @override
+  String get appIconDefault => '預設';
+
+  @override
+  String get appIconAlternate => '備選';
+
+  @override
+  String get appIconChanged => '已更換應用程式圖示。';
 }

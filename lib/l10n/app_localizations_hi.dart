@@ -319,7 +319,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get changeThemeColor => 'थीम रंग बदलें';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'टैग रंग बदलें';
 
   @override
   String get copyMessage => 'संदेश कॉपी करें';
@@ -330,4 +330,66 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'कृपया सेटिंग्स में कैमरा अनुमति प्रदान करें';
+
+  @override
+  String get drawing => 'ड्राइंग';
+
+  @override
+  String get drawingEmpty => 'ड्राइंग खाली है';
+
+  @override
+  String get drawingNotFound => 'ड्राइंग नहीं मिली';
+
+  @override
+  String get clear => 'साफ़ करें';
+
+  @override
+  String get formatBold => 'बोल्ड';
+
+  @override
+  String get formatItalic => 'इटैलिक';
+
+  @override
+  String get photos => 'फ़ोटो';
+
+  @override
+  String get photoAccessDenied =>
+      'फ़ोटो एक्सेस अस्वीकृत। सेटिंग में अनुमति दें।';
+
+  @override
+  String get photoPickerFailed => 'फ़ोटो पिकर नहीं खोल सके';
+
+  @override
+  String get changeAppIcon => 'ऐप आइकन बदलें';
+
+  @override
+  String get chooseAppIcon => 'ऐप आइकन चुनें';
+
+  @override
+  String get chooseAppIconHint => 'होम स्क्रीन पर दिखाने के लिए आइकन चुनें।';
+
+  @override
+  String get appIconDefaultDesc => 'मूल JotMsg आइकन';
+
+  @override
+  String get appIconAlternateDesc => 'वैकल्पिक स्टाइल आइकन';
+
+  @override
+  String get appIconAlternate2 => 'वैकल्पिक 2';
+
+  @override
+  String get appIconAlternate2Desc => 'दूसरा वैकल्पिक आइकन';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'इस डिवाइस पर ऐप आइकन बदलना समर्थित नहीं है।';
+
+  @override
+  String get appIconDefault => 'डिफ़ॉल्ट';
+
+  @override
+  String get appIconAlternate => 'वैकल्पिक';
+
+  @override
+  String get appIconChanged => 'ऐप आइकन बदल दिया गया।';
 }

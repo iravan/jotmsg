@@ -322,7 +322,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get changeThemeColor => 'Changer la couleur du thème';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'Changer la couleur du tag';
 
   @override
   String get copyMessage => 'Copier le message';
@@ -333,4 +333,67 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'Veuillez accorder l\'autorisation de la caméra dans les Paramètres';
+
+  @override
+  String get drawing => 'Dessin';
+
+  @override
+  String get drawingEmpty => 'Le dessin est vide';
+
+  @override
+  String get drawingNotFound => 'Dessin introuvable';
+
+  @override
+  String get clear => 'Effacer';
+
+  @override
+  String get formatBold => 'Gras';
+
+  @override
+  String get formatItalic => 'Italique';
+
+  @override
+  String get photos => 'Photos';
+
+  @override
+  String get photoAccessDenied =>
+      'Accès aux photos refusé. Veuillez autoriser dans Réglages.';
+
+  @override
+  String get photoPickerFailed => 'Impossible d\'ouvrir le sélecteur de photos';
+
+  @override
+  String get changeAppIcon => 'Changer l\'icône de l\'app';
+
+  @override
+  String get chooseAppIcon => 'Choisir l\'icône de l\'app';
+
+  @override
+  String get chooseAppIconHint =>
+      'Choisissez l\'icône à afficher sur l\'écran d\'accueil.';
+
+  @override
+  String get appIconDefaultDesc => 'Icône JotMsg d\'origine';
+
+  @override
+  String get appIconAlternateDesc => 'Icône de style alternatif';
+
+  @override
+  String get appIconAlternate2 => 'Alternatif 2';
+
+  @override
+  String get appIconAlternate2Desc => 'Deuxième icône alternatif';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'Le changement d\'icône n\'est pas pris en charge sur cet appareil.';
+
+  @override
+  String get appIconDefault => 'Par défaut';
+
+  @override
+  String get appIconAlternate => 'Alternatif';
+
+  @override
+  String get appIconChanged => 'Icône de l\'app modifiée.';
 }

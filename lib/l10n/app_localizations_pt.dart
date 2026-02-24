@@ -320,7 +320,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get changeThemeColor => 'Alterar cor do tema';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'Alterar cor da etiqueta';
 
   @override
   String get copyMessage => 'Copiar mensagem';
@@ -331,4 +331,66 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'Por favor, conceda permissão da câmera nas Configurações';
+
+  @override
+  String get drawing => 'Desenho';
+
+  @override
+  String get drawingEmpty => 'O desenho está vazio';
+
+  @override
+  String get drawingNotFound => 'Desenho não encontrado';
+
+  @override
+  String get clear => 'Limpar';
+
+  @override
+  String get formatBold => 'Negrito';
+
+  @override
+  String get formatItalic => 'Itálico';
+
+  @override
+  String get photos => 'Fotos';
+
+  @override
+  String get photoAccessDenied =>
+      'Acesso às fotos negado. Permita nas Configurações.';
+
+  @override
+  String get photoPickerFailed => 'Não foi possível abrir o seletor de fotos';
+
+  @override
+  String get changeAppIcon => 'Alterar ícone do app';
+
+  @override
+  String get chooseAppIcon => 'Escolher ícone do app';
+
+  @override
+  String get chooseAppIconHint => 'Selecione qual ícone usar na tela inicial.';
+
+  @override
+  String get appIconDefaultDesc => 'Ícone original do JotMsg';
+
+  @override
+  String get appIconAlternateDesc => 'Ícone de estilo alternativo';
+
+  @override
+  String get appIconAlternate2 => 'Alternativo 2';
+
+  @override
+  String get appIconAlternate2Desc => 'Segundo ícone alternativo';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'A alteração do ícone não é suportada neste dispositivo.';
+
+  @override
+  String get appIconDefault => 'Padrão';
+
+  @override
+  String get appIconAlternate => 'Alternativo';
+
+  @override
+  String get appIconChanged => 'Ícone do app alterado.';
 }

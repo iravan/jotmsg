@@ -435,6 +435,86 @@
   "pleaseGrantCameraPermission": "Please grant camera permission in Settings",
   "@pleaseGrantCameraPermission": {
     "description": "Message asking user to grant camera permission"
+  },
+  "drawing": "Drawing",
+  "@drawing": {
+    "description": "Title for drawing screen"
+  },
+  "drawingEmpty": "Drawing is empty",
+  "@drawingEmpty": {
+    "description": "Message when trying to save empty drawing"
+  },
+  "drawingNotFound": "Drawing not found",
+  "@drawingNotFound": {
+    "description": "Error message when drawing file cannot be loaded"
+  },
+  "clear": "Clear",
+  "@clear": {
+    "description": "Button to clear drawing"
+  },
+  "formatBold": "Bold",
+  "@formatBold": {
+    "description": "Rich editor button tooltip for bold"
+  },
+  "formatItalic": "Italic",
+  "@formatItalic": {
+    "description": "Rich editor button tooltip for italic"
+  },
+  "photos": "Photos",
+  "@photos": {
+    "description": "Option to pick photos from gallery"
+  },
+  "photoAccessDenied": "Photo access denied. Please allow access in Settings.",
+  "@photoAccessDenied": {
+    "description": "Message when user denies or revoked photo library permission"
+  },
+  "photoPickerFailed": "Could not open photo picker",
+  "@photoPickerFailed": {
+    "description": "Message when photo picker fails to open"
+  },
+  "changeAppIcon": "Change app icon",
+  "@changeAppIcon": {
+    "description": "Tooltip and title for app icon change"
+  },
+  "chooseAppIcon": "Choose app icon",
+  "@chooseAppIcon": {
+    "description": "Dialog title to select which app icon to use"
+  },
+  "chooseAppIconHint": "Select which icon to use for the app on your home screen.",
+  "@chooseAppIconHint": {
+    "description": "Hint text in choose app icon dialog"
+  },
+  "appIconDefaultDesc": "Original JotMsg icon",
+  "@appIconDefaultDesc": {
+    "description": "Description for default app icon option"
+  },
+  "appIconAlternateDesc": "Alternate style icon",
+  "@appIconAlternateDesc": {
+    "description": "Description for alternate app icon option"
+  },
+  "appIconAlternate2": "Alternate 2",
+  "@appIconAlternate2": {
+    "description": "Second alternate app icon option"
+  },
+  "appIconAlternate2Desc": "Second alternate icon",
+  "@appIconAlternate2Desc": {
+    "description": "Description for second alternate app icon"
+  },
+  "appIconChangeNotSupported": "App icon change is not supported on this device.",
+  "@appIconChangeNotSupported": {
+    "description": "Message when device does not support alternate icons"
+  },
+  "appIconDefault": "Default",
+  "@appIconDefault": {
+    "description": "Default app icon option"
+  },
+  "appIconAlternate": "Alternate",
+  "@appIconAlternate": {
+    "description": "Alternate app icon option"
+  },
+  "appIconChanged": "App icon changed.",
+  "@appIconChanged": {
+    "description": "Snackbar when icon was changed"
   }
 }
 

@@ -690,6 +690,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please grant camera permission in Settings'**
   String get pleaseGrantCameraPermission;
+
+  /// Title for drawing screen
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing'**
+  String get drawing;
+
+  /// Message when trying to save empty drawing
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing is empty'**
+  String get drawingEmpty;
+
+  /// Error message when drawing file cannot be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing not found'**
+  String get drawingNotFound;
+
+  /// Button to clear drawing
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// Rich editor button tooltip for bold
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get formatBold;
+
+  /// Rich editor button tooltip for italic
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get formatItalic;
+
+  /// Option to pick photos from gallery
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photos;
+
+  /// Message when user denies or revoked photo library permission
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access denied. Please allow access in Settings.'**
+  String get photoAccessDenied;
+
+  /// Message when photo picker fails to open
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open photo picker'**
+  String get photoPickerFailed;
+
+  /// Tooltip and title for app icon change
+  ///
+  /// In en, this message translates to:
+  /// **'Change app icon'**
+  String get changeAppIcon;
+
+  /// Dialog title to select which app icon to use
+  ///
+  /// In en, this message translates to:
+  /// **'Choose app icon'**
+  String get chooseAppIcon;
+
+  /// Hint text in choose app icon dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Select which icon to use for the app on your home screen.'**
+  String get chooseAppIconHint;
+
+  /// Description for default app icon option
+  ///
+  /// In en, this message translates to:
+  /// **'Original JotMsg icon'**
+  String get appIconDefaultDesc;
+
+  /// Description for alternate app icon option
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate style icon'**
+  String get appIconAlternateDesc;
+
+  /// Second alternate app icon option
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate 2'**
+  String get appIconAlternate2;
+
+  /// Description for second alternate app icon
+  ///
+  /// In en, this message translates to:
+  /// **'Second alternate icon'**
+  String get appIconAlternate2Desc;
+
+  /// Message when device does not support alternate icons
+  ///
+  /// In en, this message translates to:
+  /// **'App icon change is not supported on this device.'**
+  String get appIconChangeNotSupported;
+
+  /// Default app icon option
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get appIconDefault;
+
+  /// Alternate app icon option
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate'**
+  String get appIconAlternate;
+
+  /// Snackbar when icon was changed
+  ///
+  /// In en, this message translates to:
+  /// **'App icon changed.'**
+  String get appIconChanged;
 }
 
 class _AppLocalizationsDelegate

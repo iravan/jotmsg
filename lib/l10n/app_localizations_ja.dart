@@ -316,7 +316,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get changeThemeColor => 'テーマカラーを変更';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'タグの色を変更';
 
   @override
   String get copyMessage => 'メッセージをコピー';
@@ -326,4 +326,64 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pleaseGrantCameraPermission => '設定でカメラの許可を付与してください';
+
+  @override
+  String get drawing => 'お絵かき';
+
+  @override
+  String get drawingEmpty => 'お絵かきが空です';
+
+  @override
+  String get drawingNotFound => 'お絵かきが見つかりません';
+
+  @override
+  String get clear => 'クリア';
+
+  @override
+  String get formatBold => '太字';
+
+  @override
+  String get formatItalic => '斜体';
+
+  @override
+  String get photos => '写真';
+
+  @override
+  String get photoAccessDenied => '写真へのアクセスが拒否されました。設定で許可してください。';
+
+  @override
+  String get photoPickerFailed => '写真ピッカーを開けませんでした';
+
+  @override
+  String get changeAppIcon => 'アプリアイコンを変更';
+
+  @override
+  String get chooseAppIcon => 'アプリアイコンを選択';
+
+  @override
+  String get chooseAppIconHint => 'ホーム画面に表示するアイコンを選択してください。';
+
+  @override
+  String get appIconDefaultDesc => 'JotMsg 標準アイコン';
+
+  @override
+  String get appIconAlternateDesc => '代替スタイルのアイコン';
+
+  @override
+  String get appIconAlternate2 => '代替 2';
+
+  @override
+  String get appIconAlternate2Desc => '2番目の代替アイコン';
+
+  @override
+  String get appIconChangeNotSupported => 'このデバイスではアプリアイコンの変更はサポートされていません。';
+
+  @override
+  String get appIconDefault => 'デフォルト';
+
+  @override
+  String get appIconAlternate => '代替';
+
+  @override
+  String get appIconChanged => 'アプリアイコンを変更しました。';
 }

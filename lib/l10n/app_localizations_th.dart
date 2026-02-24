@@ -318,7 +318,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get changeThemeColor => 'เปลี่ยนสีธีม';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'เปลี่ยนสีแท็ก';
 
   @override
   String get copyMessage => 'คัดลอกข้อความ';
@@ -328,4 +328,66 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pleaseGrantCameraPermission => 'กรุณาให้สิทธิ์กล้องในการตั้งค่า';
+
+  @override
+  String get drawing => 'การวาด';
+
+  @override
+  String get drawingEmpty => 'การวาดว่างเปล่า';
+
+  @override
+  String get drawingNotFound => 'ไม่พบการวาด';
+
+  @override
+  String get clear => 'ล้าง';
+
+  @override
+  String get formatBold => 'ตัวหนา';
+
+  @override
+  String get formatItalic => 'ตัวเอียง';
+
+  @override
+  String get photos => 'รูปภาพ';
+
+  @override
+  String get photoAccessDenied =>
+      'ปฏิเสธการเข้าถึงรูปภาพ กรุณาอนุญาตในการตั้งค่า';
+
+  @override
+  String get photoPickerFailed => 'เปิดตัวเลือกรูปภาพไม่ได้';
+
+  @override
+  String get changeAppIcon => 'เปลี่ยนไอคอนแอป';
+
+  @override
+  String get chooseAppIcon => 'เลือกไอคอนแอป';
+
+  @override
+  String get chooseAppIconHint => 'เลือกไอคอนที่จะแสดงบนหน้าจอหลัก';
+
+  @override
+  String get appIconDefaultDesc => 'ไอคอน JotMsg ต้นฉบับ';
+
+  @override
+  String get appIconAlternateDesc => 'ไอคอนสไตล์ทางเลือก';
+
+  @override
+  String get appIconAlternate2 => 'ทางเลือก 2';
+
+  @override
+  String get appIconAlternate2Desc => 'ไอคอนทางเลือกที่สอง';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'การเปลี่ยนไอคอนแอปไม่รองรับบนอุปกรณ์นี้';
+
+  @override
+  String get appIconDefault => 'ค่าเริ่มต้น';
+
+  @override
+  String get appIconAlternate => 'ทางเลือก';
+
+  @override
+  String get appIconChanged => 'เปลี่ยนไอคอนแอปแล้ว';
 }

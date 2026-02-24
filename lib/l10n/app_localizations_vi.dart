@@ -320,7 +320,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get changeThemeColor => 'Thay đổi màu chủ đề';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'Đổi màu thẻ';
 
   @override
   String get copyMessage => 'Sao chép tin nhắn';
@@ -331,4 +331,67 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'Vui lòng cấp quyền camera trong Cài đặt';
+
+  @override
+  String get drawing => 'Vẽ';
+
+  @override
+  String get drawingEmpty => 'Bản vẽ trống';
+
+  @override
+  String get drawingNotFound => 'Không tìm thấy bản vẽ';
+
+  @override
+  String get clear => 'Xóa';
+
+  @override
+  String get formatBold => 'Đậm';
+
+  @override
+  String get formatItalic => 'Nghiêng';
+
+  @override
+  String get photos => 'Ảnh';
+
+  @override
+  String get photoAccessDenied =>
+      'Từ chối truy cập ảnh. Vui lòng cho phép trong Cài đặt.';
+
+  @override
+  String get photoPickerFailed => 'Không thể mở bộ chọn ảnh';
+
+  @override
+  String get changeAppIcon => 'Đổi biểu tượng ứng dụng';
+
+  @override
+  String get chooseAppIcon => 'Chọn biểu tượng ứng dụng';
+
+  @override
+  String get chooseAppIconHint =>
+      'Chọn biểu tượng hiển thị trên màn hình chính.';
+
+  @override
+  String get appIconDefaultDesc => 'Biểu tượng JotMsg mặc định';
+
+  @override
+  String get appIconAlternateDesc => 'Biểu tượng kiểu thay thế';
+
+  @override
+  String get appIconAlternate2 => 'Thay thế 2';
+
+  @override
+  String get appIconAlternate2Desc => 'Biểu tượng thay thế thứ hai';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'Thiết bị này không hỗ trợ đổi biểu tượng ứng dụng.';
+
+  @override
+  String get appIconDefault => 'Mặc định';
+
+  @override
+  String get appIconAlternate => 'Thay thế';
+
+  @override
+  String get appIconChanged => 'Đã đổi biểu tượng ứng dụng.';
 }

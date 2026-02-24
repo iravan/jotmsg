@@ -331,4 +331,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'Please grant camera permission in Settings';
+
+  @override
+  String get drawing => 'Drawing';
+
+  @override
+  String get drawingEmpty => 'Drawing is empty';
+
+  @override
+  String get drawingNotFound => 'Drawing not found';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get formatBold => 'Bold';
+
+  @override
+  String get formatItalic => 'Italic';
+
+  @override
+  String get photos => 'Photos';
+
+  @override
+  String get photoAccessDenied =>
+      'Photo access denied. Please allow access in Settings.';
+
+  @override
+  String get photoPickerFailed => 'Could not open photo picker';
+
+  @override
+  String get changeAppIcon => 'Change app icon';
+
+  @override
+  String get chooseAppIcon => 'Choose app icon';
+
+  @override
+  String get chooseAppIconHint =>
+      'Select which icon to use for the app on your home screen.';
+
+  @override
+  String get appIconDefaultDesc => 'Original JotMsg icon';
+
+  @override
+  String get appIconAlternateDesc => 'Alternate style icon';
+
+  @override
+  String get appIconAlternate2 => 'Alternate 2';
+
+  @override
+  String get appIconAlternate2Desc => 'Second alternate icon';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'App icon change is not supported on this device.';
+
+  @override
+  String get appIconDefault => 'Default';
+
+  @override
+  String get appIconAlternate => 'Alternate';
+
+  @override
+  String get appIconChanged => 'App icon changed.';
 }

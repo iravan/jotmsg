@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,10 +14,490 @@ import 'package:jotmsg/l10n/app_localizations.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 // App constants - will be replaced with localization
 const String appName = 'JotMsg';
+
+// Drawing screen widget
+class DrawingScreen extends StatefulWidget {
+  final Function(String) onDrawingSaved;
+  final String? existingDrawingPath; // Path to existing drawing for editing
+  final String? messageId; // Message ID if editing
+
+  const DrawingScreen({
+    super.key,
+    required this.onDrawingSaved,
+    this.existingDrawingPath,
+    this.messageId,
+  });
+
+  @override
+  State<DrawingScreen> createState() => _DrawingScreenState();
+}
+
+class _DrawingScreenState extends State<DrawingScreen> {
+  List<_Stroke> _strokes = []; // List of completed strokes
+  _Stroke? _currentStroke; // Current stroke being drawn
+  final ValueNotifier<_Stroke?> _currentStrokeNotifier =
+      ValueNotifier<_Stroke?>(null);
+  Color _currentColor = Colors.black;
+  double _strokeWidth = 3.0;
+  bool _isDrawing = false;
+  ui.Image? _backgroundImage; // Background image when editing
+
+  void _clearDrawing() {
+    setState(() {
+      _strokes.clear();
+      _currentStroke = null;
+      // When editing, also clear the original drawing so user can start fresh
+      if (_backgroundImage != null) {
+        _backgroundImage!.dispose();
+        _backgroundImage = null;
+      }
+    });
+  }
+
+  Future<void> _loadExistingDrawing() async {
+    if (widget.existingDrawingPath != null &&
+        widget.existingDrawingPath!.isNotEmpty) {
+      try {
+        final file = File(widget.existingDrawingPath!);
+        if (await file.exists()) {
+          final bytes = await file.readAsBytes();
+          final codec = await ui.instantiateImageCodec(bytes);
+          final frame = await codec.getNextFrame();
+          setState(() {
+            _backgroundImage = frame.image;
+          });
+        }
+      } catch (e) {
+        // Ignore errors when loading
+        debugPrint('Error loading existing drawing: $e');
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExistingDrawing();
+  }
+
+  @override
+  void dispose() {
+    _currentStrokeNotifier.dispose();
+    _backgroundImage?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveDrawing() async {
+    if (_strokes.isEmpty && _currentStroke == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.drawingEmpty ?? 'Drawing is empty',
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      // Use existing path if editing, otherwise create new path
+      final imagePath =
+          widget.existingDrawingPath ??
+          '${directory.path}/drawing_${DateTime.now().millisecondsSinceEpoch}.png';
+
+      // Get the canvas size from MediaQuery
+      final mediaQuery = MediaQuery.of(context);
+      final size = Size(
+        mediaQuery.size.width,
+        mediaQuery.size.height -
+            mediaQuery.padding.top -
+            kToolbarHeight -
+            80, // Approximate height of color picker bar
+      );
+
+      if (size.width <= 0 || size.height <= 0) {
+        throw Exception('Invalid canvas size');
+      }
+
+      // Create a picture recorder
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+
+      // Draw white background
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Paint()..color = Colors.white,
+      );
+
+      // Draw background image if editing
+      if (_backgroundImage != null) {
+        final imageWidth = _backgroundImage!.width.toDouble();
+        final imageHeight = _backgroundImage!.height.toDouble();
+        final scaleX = size.width / imageWidth;
+        final scaleY = size.height / imageHeight;
+        final scale = scaleX < scaleY ? scaleX : scaleY;
+
+        final scaledWidth = imageWidth * scale;
+        final scaledHeight = imageHeight * scale;
+        final offsetX = (size.width - scaledWidth) / 2;
+        final offsetY = (size.height - scaledHeight) / 2;
+
+        canvas.drawImageRect(
+          _backgroundImage!,
+          Rect.fromLTWH(0, 0, imageWidth, imageHeight),
+          Rect.fromLTWH(offsetX, offsetY, scaledWidth, scaledHeight),
+          Paint(),
+        );
+      }
+
+      // Draw all strokes
+      final allStrokes = List<_Stroke>.from(_strokes);
+      if (_currentStroke != null) {
+        allStrokes.add(_currentStroke!);
+      }
+
+      for (final stroke in allStrokes) {
+        if (stroke.points.length < 2) continue;
+
+        final paint = Paint()
+          ..color = stroke.color
+          ..strokeWidth = stroke.width
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke;
+
+        final path = Path();
+        path.moveTo(stroke.points[0].dx, stroke.points[0].dy);
+        for (int i = 1; i < stroke.points.length; i++) {
+          path.lineTo(stroke.points[i].dx, stroke.points[i].dy);
+        }
+        canvas.drawPath(path, paint);
+      }
+
+      // Convert to image
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(
+        size.width.toInt(),
+        size.height.toInt(),
+      );
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final bytes = byteData!.buffer.asUint8List();
+
+      // Save to file
+      final file = File(imagePath);
+      await file.writeAsBytes(bytes);
+
+      // If editing, pass the message ID along with the path
+      widget.onDrawingSaved(imagePath);
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error saving drawing: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)?.drawing ?? 'Drawing'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.clear),
+            onPressed: _clearDrawing,
+            tooltip: AppLocalizations.of(context)?.clear ?? 'Clear',
+          ),
+          IconButton(
+            icon: const Icon(Icons.save),
+            onPressed: _saveDrawing,
+            tooltip: AppLocalizations.of(context)?.save ?? 'Save',
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // Color and stroke width selector
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.outline.withValues(alpha: 0.12),
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                // Color picker - scrollable
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children:
+                          [
+                                Colors.black,
+                                Colors.red,
+                                Colors.blue,
+                                Colors.green,
+                                Colors.orange,
+                                Colors.purple,
+                                Colors.pink,
+                              ]
+                              .map(
+                                (color) => GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _currentColor = color;
+                                    });
+                                  },
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    margin: const EdgeInsets.only(right: 8),
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: _currentColor == color
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.onSurface
+                                            : Colors.transparent,
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Stroke width selector
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove),
+                      onPressed: () {
+                        setState(() {
+                          _strokeWidth = (_strokeWidth - 1).clamp(1.0, 20.0);
+                        });
+                      },
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 30,
+                      child: Text(
+                        '${_strokeWidth.toInt()}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      onPressed: () {
+                        setState(() {
+                          _strokeWidth = (_strokeWidth + 1).clamp(1.0, 20.0);
+                        });
+                      },
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // Drawing canvas
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return RepaintBoundary(
+                  child: Container(
+                    color: Colors.white,
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (event) {
+                        setState(() {
+                          _isDrawing = true;
+                          _currentStroke = _Stroke(
+                            points: [event.localPosition],
+                            color: _currentColor,
+                            width: _strokeWidth,
+                          );
+                          _currentStrokeNotifier.value = _currentStroke;
+                        });
+                      },
+                      onPointerMove: (event) {
+                        if (_isDrawing && _currentStroke != null) {
+                          // Add point to current stroke
+                          _currentStroke!.points.add(event.localPosition);
+                          // Create new instance with updated points to trigger repaint
+                          final updatedStroke = _Stroke(
+                            points: List<Offset>.from(_currentStroke!.points),
+                            color: _currentStroke!.color,
+                            width: _currentStroke!.width,
+                          );
+                          _currentStroke = updatedStroke;
+                          // Update notifier - this triggers ValueListenableBuilder immediately
+                          _currentStrokeNotifier.value = updatedStroke;
+                        }
+                      },
+                      onPointerUp: (event) {
+                        setState(() {
+                          _isDrawing = false;
+                          if (_currentStroke != null &&
+                              _currentStroke!.points.length > 0) {
+                            _strokes.add(_currentStroke!);
+                            _currentStroke = null;
+                            _currentStrokeNotifier.value = null;
+                          }
+                        });
+                      },
+                      onPointerCancel: (event) {
+                        setState(() {
+                          _isDrawing = false;
+                          if (_currentStroke != null &&
+                              _currentStroke!.points.length > 0) {
+                            _strokes.add(_currentStroke!);
+                            _currentStroke = null;
+                            _currentStrokeNotifier.value = null;
+                          }
+                        });
+                      },
+                      child: RepaintBoundary(
+                        child: ValueListenableBuilder<_Stroke?>(
+                          valueListenable: _currentStrokeNotifier,
+                          builder: (context, currentStroke, child) {
+                            return CustomPaint(
+                              painter: DrawingPainter(
+                                _strokes,
+                                currentStroke,
+                                _backgroundImage,
+                              ),
+                              size: Size(
+                                constraints.maxWidth,
+                                constraints.maxHeight,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stroke {
+  List<Offset> points;
+  Color color;
+  double width;
+
+  _Stroke({required this.points, required this.color, required this.width});
+}
+
+class DrawingPainter extends CustomPainter {
+  final List<_Stroke> strokes;
+  final _Stroke? currentStroke;
+  final ui.Image? backgroundImage;
+
+  DrawingPainter(this.strokes, this.currentStroke, this.backgroundImage);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Draw background image if editing
+    if (backgroundImage != null) {
+      // Calculate scaling to fit the image within the canvas
+      final imageWidth = backgroundImage!.width.toDouble();
+      final imageHeight = backgroundImage!.height.toDouble();
+      final scaleX = size.width / imageWidth;
+      final scaleY = size.height / imageHeight;
+      final scale = scaleX < scaleY ? scaleX : scaleY;
+
+      final scaledWidth = imageWidth * scale;
+      final scaledHeight = imageHeight * scale;
+      final offsetX = (size.width - scaledWidth) / 2;
+      final offsetY = (size.height - scaledHeight) / 2;
+
+      canvas.drawImageRect(
+        backgroundImage!,
+        Rect.fromLTWH(0, 0, imageWidth, imageHeight),
+        Rect.fromLTWH(offsetX, offsetY, scaledWidth, scaledHeight),
+        Paint(),
+      );
+    }
+
+    // Draw all completed strokes
+    for (final stroke in strokes) {
+      if (stroke.points.length < 2) continue;
+
+      final paint = Paint()
+        ..color = stroke.color
+        ..strokeWidth = stroke.width
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+
+      final path = Path();
+      path.moveTo(stroke.points[0].dx, stroke.points[0].dy);
+      for (int i = 1; i < stroke.points.length; i++) {
+        path.lineTo(stroke.points[i].dx, stroke.points[i].dy);
+      }
+      canvas.drawPath(path, paint);
+    }
+
+    // Draw current stroke being drawn
+    if (currentStroke != null && currentStroke!.points.length >= 2) {
+      final paint = Paint()
+        ..color = currentStroke!.color
+        ..strokeWidth = currentStroke!.width
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+
+      final path = Path();
+      path.moveTo(currentStroke!.points[0].dx, currentStroke!.points[0].dy);
+      for (int i = 1; i < currentStroke!.points.length; i++) {
+        path.lineTo(currentStroke!.points[i].dx, currentStroke!.points[i].dy);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DrawingPainter oldDelegate) {
+    // Always repaint - we want instant feedback
+    // The RepaintBoundary will optimize this
+    return true;
+  }
+}
 
 class DashedBorderPainter extends CustomPainter {
   final Color color;
@@ -466,13 +947,20 @@ class Message {
   final String text;
   final DateTime timestamp;
   List<String> tags;
+  final String? drawingPath; // Path to saved drawing image
+  final String? imagePath; // Path to picked photo
 
   Message({
     required this.id,
     required this.text,
     required this.timestamp,
     List<String>? tags,
+    this.drawingPath,
+    this.imagePath,
   }) : tags = tags ?? [];
+
+  bool get isDrawing => drawingPath != null && drawingPath!.isNotEmpty;
+  bool get isImage => imagePath != null && imagePath!.isNotEmpty;
 
   Map<String, dynamic> toJson() {
     return {
@@ -480,6 +968,8 @@ class Message {
       'text': text,
       'timestamp': timestamp.toIso8601String(),
       'tags': tags,
+      'drawingPath': drawingPath,
+      'imagePath': imagePath,
     };
   }
 
@@ -499,6 +989,8 @@ class Message {
       text: json['text'] as String,
       timestamp: DateTime.parse(json['timestamp'] as String),
       tags: tags,
+      drawingPath: json['drawingPath'] as String?,
+      imagePath: json['imagePath'] as String?,
     );
   }
 }
@@ -549,11 +1041,18 @@ class _MyHomePageState extends State<MyHomePage> {
   bool _showTutorial = false;
   bool _isSearchExpanded = false;
   bool _isAtBottom = true;
+  final FocusNode _messageFocusNode = FocusNode();
+  bool _isMessageFieldFocused = false;
 
   @override
   void initState() {
     super.initState();
     _loadData();
+    _messageFocusNode.addListener(() {
+      if (mounted) {
+        setState(() => _isMessageFieldFocused = _messageFocusNode.hasFocus);
+      }
+    });
     // Listen to scroll position to update filter shadow and message elevation
     _scrollController.addListener(() {
       if (_scrollController.hasClients) {
@@ -579,11 +1078,69 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   void dispose() {
-    _messageController.dispose();
-    _searchController.dispose();
-    _scrollController.dispose();
-    _filterScrollController.dispose();
+    _messageFocusNode.dispose();
     super.dispose();
+  }
+
+  // Helper method to scroll to bottom with retry mechanism
+  void _scrollToBottom({int retryCount = 0}) {
+    if (!_scrollController.hasClients) return;
+    
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    
+    // If we're already at the bottom (within 10 pixels), we're done
+    if ((maxScroll - currentScroll).abs() < 10) {
+      if (mounted) {
+        setState(() {
+          _isAtBottom = true;
+        });
+      }
+      return;
+    }
+    
+    // Try to scroll to bottom
+    if (maxScroll > 0) {
+      _scrollController.jumpTo(maxScroll);
+      
+      // Check again after a short delay to see if we need to retry
+      if (retryCount < 5) {
+        Future.delayed(const Duration(milliseconds: 50), () {
+          if (_scrollController.hasClients && mounted) {
+            final newMaxScroll = _scrollController.position.maxScrollExtent;
+            final newCurrentScroll = _scrollController.position.pixels;
+            
+            // If maxScrollExtent increased, we need to scroll more
+            if (newMaxScroll > maxScroll || (newMaxScroll - newCurrentScroll).abs() > 10) {
+              _scrollToBottom(retryCount: retryCount + 1);
+            } else {
+              if (mounted) {
+                setState(() {
+                  _isAtBottom = true;
+                });
+              }
+            }
+          }
+        });
+      } else {
+        // After max retries, ensure we're at bottom
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+          if (mounted) {
+            setState(() {
+              _isAtBottom = true;
+            });
+          }
+        }
+      }
+    } else {
+      _scrollController.jumpTo(0);
+      if (mounted) {
+        setState(() {
+          _isAtBottom = true;
+        });
+      }
+    }
   }
 
   Future<void> _loadData() async {
@@ -696,6 +1253,154 @@ class _MyHomePageState extends State<MyHomePage> {
     await prefs.setString('tagColors', tagColorsJson);
   }
 
+  void _showAddAttachmentOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.brush),
+              title: Text(AppLocalizations.of(context)?.drawing ?? 'Drawing'),
+              onTap: () {
+                Navigator.pop(context);
+                _openDrawingScreen();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: Text(AppLocalizations.of(context)?.photos ?? 'Photos'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickPhotoFromGallery();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickPhotoFromGallery() async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 90,
+      );
+      if (picked == null || !mounted) return;
+      final directory = await getApplicationDocumentsDirectory();
+      final name = 'photo_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final destPath = '${directory.path}/$name';
+      await File(picked.path).copy(destPath);
+      if (!mounted) return;
+      final newMessageId = DateTime.now().millisecondsSinceEpoch.toString();
+      setState(() {
+        _messages.add(
+          Message(
+            id: newMessageId,
+            text: '',
+            timestamp: DateTime.now(),
+            tags: List.from(_selectedTagsForMessage),
+            imagePath: destPath,
+          ),
+        );
+        _isTagExpanded = false;
+        _selectedTag = 'All';
+        _animatingMessageId = newMessageId;
+        _isFlashingAll = true;
+        _updateCachedListItems();
+      });
+      _saveData();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Future.delayed(const Duration(milliseconds: 150), () {
+          _scrollToBottom();
+        });
+      });
+    } on PlatformException catch (e) {
+      if (mounted) {
+        final msg = e.code == 'photo_access_denied' || e.code == 'PERMISSION_DENIED'
+            ? (AppLocalizations.of(context)?.photoAccessDenied ?? 'Photo access denied. Please allow access in Settings.')
+            : '${AppLocalizations.of(context)?.photoPickerFailed ?? 'Could not open photo picker'}: ${e.message ?? e.code}';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${AppLocalizations.of(context)?.photoPickerFailed ?? 'Could not open photo picker'}: $e',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  void _openDrawingScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => DrawingScreen(
+          onDrawingSaved: (drawingPath) {
+            final newMessageId = DateTime.now().millisecondsSinceEpoch
+                .toString();
+            setState(() {
+              _messages.add(
+                Message(
+                  id: newMessageId,
+                  text: '', // Empty text for drawing-only messages
+                  timestamp: DateTime.now(),
+                  tags: List.from(_selectedTagsForMessage),
+                  drawingPath: drawingPath,
+                ),
+              );
+              _isTagExpanded = false;
+              _selectedTag = 'All'; // Reset filter to "All" after sending
+              _animatingMessageId = newMessageId;
+              _isFlashingAll = true;
+              _updateCachedListItems();
+            });
+            _saveData();
+
+            // Scroll to bottom after the drawing is added
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              // Add a delay to ensure the list is fully updated before scrolling
+              Future.delayed(const Duration(milliseconds: 150), () {
+                _scrollToBottom();
+                if (_filterScrollController.hasClients) {
+                  _filterScrollController.animateTo(
+                    0,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                  );
+                }
+              });
+            });
+
+            // Clear flash after animation
+            Future.delayed(const Duration(milliseconds: 600), () {
+              if (mounted) {
+                setState(() {
+                  _isFlashingAll = false;
+                });
+              }
+            });
+
+            // Clear animation after it completes
+            Future.delayed(const Duration(milliseconds: 500), () {
+              if (mounted) {
+                setState(() {
+                  _animatingMessageId = null;
+                });
+              }
+            });
+          },
+        ),
+      ),
+    );
+  }
+
   void _sendMessage() {
     if (_messageController.text.trim().isEmpty) return;
 
@@ -727,21 +1432,18 @@ class _MyHomePageState extends State<MyHomePage> {
 
     // Scroll to bottom after the message is added and scroll filter to "All"
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-        // Update button state after scrolling
-        setState(() {
-          _isAtBottom = true;
-        });
-      }
-      // Scroll filter tags to show "All" tag (position 0)
-      if (_filterScrollController.hasClients) {
-        _filterScrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
-      }
+      // Add a delay to ensure the list is fully updated before scrolling
+      Future.delayed(const Duration(milliseconds: 150), () {
+        _scrollToBottom();
+        // Scroll filter tags to show "All" tag (position 0)
+        if (_filterScrollController.hasClients) {
+          _filterScrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+          );
+        }
+      });
     });
 
     // Clear flash after animation
@@ -778,7 +1480,38 @@ class _MyHomePageState extends State<MyHomePage> {
     _saveData();
   }
 
-  void _deleteMessage(String messageId) {
+  Future<void> _deleteMessage(String messageId) async {
+    // Find the message to delete its drawing file if it exists
+    final messageToDelete = _messages.firstWhere(
+      (m) => m.id == messageId,
+      orElse: () => Message(id: '', text: '', timestamp: DateTime.now()),
+    );
+
+    // Delete drawing file if it exists
+    if (messageToDelete.drawingPath != null &&
+        messageToDelete.drawingPath!.isNotEmpty) {
+      try {
+        final file = File(messageToDelete.drawingPath!);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (e) {
+        // Ignore errors when deleting drawing file
+      }
+    }
+    // Delete image file if it exists
+    if (messageToDelete.imagePath != null &&
+        messageToDelete.imagePath!.isNotEmpty) {
+      try {
+        final file = File(messageToDelete.imagePath!);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (e) {
+        // Ignore errors when deleting image file
+      }
+    }
+
     setState(() {
       _messages.removeWhere((m) => m.id == messageId);
       _updateCachedListItems();
@@ -844,6 +1577,60 @@ class _MyHomePageState extends State<MyHomePage> {
     return null;
   }
 
+  /// Inserts or wraps with [left] and [right] in the message field (e.g. ** for bold, * for italic).
+  void _insertFormatting(String left, String right) {
+    final sel = _messageController.selection;
+    final text = _messageController.text;
+    if (sel.start < 0 || sel.end < 0) return;
+    String newText;
+    int newCursor;
+    if (sel.start == sel.end) {
+      newText = '${text.substring(0, sel.start)}$left$right${text.substring(sel.end)}';
+      newCursor = sel.start + left.length;
+    } else {
+      final selected = text.substring(sel.start, sel.end);
+      newText = '${text.substring(0, sel.start)}$left$selected$right${text.substring(sel.end)}';
+      newCursor = sel.end + left.length + right.length;
+    }
+    _messageController.text = newText;
+    _messageController.selection = TextSelection.collapsed(offset: newCursor);
+  }
+
+  /// Builds rich text for message display: **bold**, *italic*; URL styling is preserved.
+  InlineSpan _buildMessageRichText(String text, BuildContext context) {
+    final isUrl = _extractUrl(text) != null;
+    final theme = Theme.of(context);
+    final baseStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: isUrl ? theme.colorScheme.primary : null,
+      decoration: isUrl ? TextDecoration.underline : null,
+    );
+    if (baseStyle == null) {
+      return TextSpan(text: text, style: TextStyle(color: theme.colorScheme.onSurface));
+    }
+    final parts = text.split('**');
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < parts.length; i++) {
+      final isBold = i.isOdd;
+      final subparts = parts[i].split('*');
+      for (var j = 0; j < subparts.length; j++) {
+        final isItalic = !isBold && j.isOdd;
+        TextStyle? style;
+        if (isBold && isItalic) {
+          style = baseStyle.copyWith(fontWeight: FontWeight.bold, fontStyle: FontStyle.italic);
+        } else if (isBold) {
+          style = baseStyle.copyWith(fontWeight: FontWeight.bold);
+        } else if (isItalic) {
+          style = baseStyle.copyWith(fontStyle: FontStyle.italic);
+        }
+        spans.add(TextSpan(text: subparts[j], style: style));
+      }
+    }
+    if (spans.length == 1 && spans[0].style == null) {
+      return TextSpan(text: text, style: baseStyle);
+    }
+    return TextSpan(style: baseStyle, children: spans);
+  }
+
   Future<void> _openUrl(String url) async {
     try {
       final uri = Uri.parse(url);
@@ -860,9 +1647,9 @@ class _MyHomePageState extends State<MyHomePage> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.errorOpeningLink(e.toString()))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.errorOpeningLink(e.toString()))),
+        );
       }
     }
   }
@@ -873,7 +1660,9 @@ class _MyHomePageState extends State<MyHomePage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(AppLocalizations.of(context)?.manageTags ?? 'Manage Tags'),
+          title: Text(
+            AppLocalizations.of(context)?.manageTags ?? 'Manage Tags',
+          ),
           content: SizedBox(
             width: double.maxFinite,
             child: Wrap(
@@ -903,32 +1692,33 @@ class _MyHomePageState extends State<MyHomePage> {
                       // Determine colors
                       final backgroundColor = tagColor != null
                           ? (isSelected
-                              ? tagColor.withValues(alpha: 0.3)
-                              : tagColor.withValues(alpha: 0.15))
+                                ? tagColor.withValues(alpha: 0.3)
+                                : tagColor.withValues(alpha: 0.15))
                           : (isSelected
-                              ? Theme.of(context).colorScheme.primaryContainer
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest
-                                  .withValues(alpha: 0.5));
+                          ? Theme.of(context).colorScheme.primaryContainer
+                          : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest
+                                      .withValues(alpha: 0.5));
                       final borderColor = tagColor != null
                           ? (isSelected
-                              ? tagColor.withValues(alpha: 0.6)
-                              : tagColor.withValues(alpha: 0.3))
+                                ? tagColor.withValues(alpha: 0.6)
+                                : tagColor.withValues(alpha: 0.3))
                           : (isSelected
-                              ? Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.3)
-                              : Theme.of(
-                                  context,
-                                ).colorScheme.outline.withValues(alpha: 0.2));
+                            ? Theme.of(
+                                context,
+                                  ).colorScheme.primary.withValues(alpha: 0.3)
+                            : Theme.of(
+                                context,
+                                  ).colorScheme.outline.withValues(alpha: 0.2));
                       final textIconColor = tagColor != null && isSelected
                           ? tagColor
                           : (isSelected
-                              ? Theme.of(context).colorScheme.onPrimaryContainer
-                              : Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.7));
+                                ? Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimaryContainer
+                                : Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.7));
                       return Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -937,30 +1727,23 @@ class _MyHomePageState extends State<MyHomePage> {
                         decoration: BoxDecoration(
                           color: backgroundColor,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: borderColor,
-                            width: 1,
+                          border: Border.all(color: borderColor, width: 1),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                            Icon(Icons.label, size: 14, color: textIconColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          tag,
+                          style: TextStyle(
+                            fontSize: 12,
+                                color: textIconColor,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.label,
-                              size: 14,
-                              color: textIconColor,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              tag,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: textIconColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
+                      ],
+                    ),
                       );
                     },
                   ),
@@ -987,17 +1770,78 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   void _showEditMessageDialog(Message message) {
+    // If it's a drawing message, open the drawing screen for editing
+    if (message.isDrawing && message.drawingPath != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => DrawingScreen(
+            existingDrawingPath: message.drawingPath,
+            messageId: message.id,
+            onDrawingSaved: (drawingPath) {
+              final index = _messages.indexWhere((m) => m.id == message.id);
+              if (index != -1) {
+                // Update message outside setState first
+                _messages[index] = Message(
+                  id: message.id,
+                  text: message.text,
+                  timestamp:
+                      DateTime.now(), // Update timestamp to force image reload
+                  tags: List.from(message.tags),
+                  drawingPath: drawingPath,
+                  imagePath: message.imagePath,
+                );
+
+                // Now trigger rebuild
+                setState(() {
+                  // Clear cache to force ListView rebuild
+                  _cachedListItems = null;
+                  // Rebuild cache immediately
+                  _updateCachedListItems();
+                });
+
+                _saveData();
+
+                // Scroll to bottom after update
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  // Add a delay to ensure the list is fully updated before scrolling
+                  Future.delayed(const Duration(milliseconds: 150), () {
+                    _scrollToBottom();
+                  });
+                });
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      AppLocalizations.of(context)?.messageUpdated ??
+                          'Message updated',
+                    ),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    // Otherwise, show text edit dialog
     final TextEditingController editController = TextEditingController(
       text: message.text,
     );
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.editMessage ?? 'Edit Message'),
+        title: Text(
+          AppLocalizations.of(context)?.editMessage ?? 'Edit Message',
+        ),
         content: TextField(
           controller: editController,
           decoration: InputDecoration(
-            hintText: AppLocalizations.of(context)?.editYourMessage ?? 'Edit your message...',
+            hintText:
+                AppLocalizations.of(context)?.editYourMessage ??
+                'Edit your message...',
             border: OutlineInputBorder(),
           ),
           maxLines: null,
@@ -1021,6 +1865,8 @@ class _MyHomePageState extends State<MyHomePage> {
                       text: editedText,
                       timestamp: message.timestamp,
                       tags: List.from(message.tags),
+                      drawingPath: message.drawingPath,
+                      imagePath: message.imagePath,
                     );
                     _updateCachedListItems();
                   }
@@ -1058,19 +1904,23 @@ class _MyHomePageState extends State<MyHomePage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(AppLocalizations.of(context)?.createNewTag ?? 'Create New Tag'),
+          title: Text(
+            AppLocalizations.of(context)?.createNewTag ?? 'Create New Tag',
+          ),
           content: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: TextField(
-                  controller: tagController,
+          controller: tagController,
                   decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
+                    hintText:
+                        AppLocalizations.of(context)?.enterTagName ??
+                        'Enter tag name (max 15 characters)',
                     border: const OutlineInputBorder(),
-                  ),
-                  maxLength: 15,
-                  autofocus: true,
+          ),
+          maxLength: 15,
+          autofocus: true,
                 ),
               ),
               const SizedBox(width: 8),
@@ -1080,14 +1930,12 @@ class _MyHomePageState extends State<MyHomePage> {
                     : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
                 child: InkWell(
-                  onTap: () => _showTagColorPickerDialogForTag(
-                    null,
-                    (colorValue) {
-                      setDialogState(() {
-                        selectedColorValue = colorValue;
-                      });
-                    },
-                  ),
+                  onTap: () =>
+                      _showTagColorPickerDialogForTag(null, (colorValue) {
+                        setDialogState(() {
+                          selectedColorValue = colorValue;
+                        });
+                      }),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     padding: const EdgeInsets.all(8),
@@ -1095,7 +1943,9 @@ class _MyHomePageState extends State<MyHomePage> {
                       border: Border.all(
                         color: selectedColorValue != null
                             ? Color(selectedColorValue!)
-                            : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                            : Theme.of(
+                                context,
+                              ).colorScheme.outline.withValues(alpha: 0.3),
                         width: 1.5,
                       ),
                       borderRadius: BorderRadius.circular(8),
@@ -1105,30 +1955,32 @@ class _MyHomePageState extends State<MyHomePage> {
                       size: 20,
                       color: selectedColorValue != null
                           ? Color(selectedColorValue!)
-                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          : Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                   ),
                 ),
               ),
             ],
-          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
           ),
           TextButton(
             onPressed: () {
-              final l10n = AppLocalizations.of(context)!;
+                final l10n = AppLocalizations.of(context)!;
               final newTag = tagController.text.trim();
               if (newTag.isNotEmpty && newTag.length <= 15) {
                 // Check if we've reached the maximum number of tags (excluding "All")
                 final tagsCount = _tags.where((tag) => tag != 'All').length;
                 if (tagsCount >= 10) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.maximumTagsAllowed),
-                      duration: const Duration(seconds: 2),
+                      SnackBar(
+                        content: Text(l10n.maximumTagsAllowed),
+                        duration: const Duration(seconds: 2),
                     ),
                   );
                   Navigator.of(context).pop();
@@ -1141,17 +1993,17 @@ class _MyHomePageState extends State<MyHomePage> {
                     if (!_selectedTagsForMessage.contains(newTag)) {
                       _selectedTagsForMessage.add(newTag);
                     }
-                    // Set tag color if one was selected
-                    if (selectedColorValue != null) {
-                      _tagColors[newTag] = selectedColorValue!;
-                    }
+                      // Set tag color if one was selected
+                      if (selectedColorValue != null) {
+                        _tagColors[newTag] = selectedColorValue!;
+                      }
                   }
                 });
                 _saveData();
                 Navigator.of(context).pop();
               }
             },
-            child: Text(AppLocalizations.of(context)?.create ?? 'Create'),
+              child: Text(AppLocalizations.of(context)?.create ?? 'Create'),
           ),
         ],
         ),
@@ -1159,7 +2011,10 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  void _showTagColorPickerDialogForTag(String? tag, Function(int?) onColorSelected) {
+  void _showTagColorPickerDialogForTag(
+    String? tag,
+    Function(int?) onColorSelected,
+  ) {
     final colorOptions = [
       const Color(0xFF2196F3), // Blue
       const Color(0xFF4CAF50), // Green
@@ -1199,7 +2054,8 @@ class _MyHomePageState extends State<MyHomePage> {
                     child: Text(
                       tag != null
                           ? '${AppLocalizations.of(context)?.changeTagColor ?? 'Change Tag Color'}: $tag'
-                          : (AppLocalizations.of(context)?.changeTagColor ?? 'Change Tag Color'),
+                          : (AppLocalizations.of(context)?.changeTagColor ??
+                                'Change Tag Color'),
                       style: TextStyle(color: textColor),
                     ),
                   ),
@@ -1212,11 +2068,12 @@ class _MyHomePageState extends State<MyHomePage> {
                   runSpacing: 12,
                   alignment: WrapAlignment.center,
                   children: colorOptions.map((color) {
-                    final isSelected = currentColor != null &&
+                    final isSelected =
+                        currentColor != null &&
                         color != Colors.transparent &&
                         color.value == currentColorValue;
-                    final isReset = color == Colors.transparent &&
-                        currentColor != null;
+                    final isReset =
+                        color == Colors.transparent && currentColor != null;
                     return GestureDetector(
                       onTap: () {
                         if (color == Colors.transparent) {
@@ -1231,16 +2088,14 @@ class _MyHomePageState extends State<MyHomePage> {
                         height: 48,
                         decoration: BoxDecoration(
                           color: color == Colors.transparent
-                              ? Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest
+                              ? Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHighest
                               : color,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isSelected || isReset
-                                ? Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
+                                ? Theme.of(context).colorScheme.onSurface
                                 : Colors.transparent,
                             width: isSelected || isReset ? 3 : 0,
                           ),
@@ -1261,9 +2116,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             ? Icon(
                                 Icons.refresh,
                                 size: 20,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface,
+                                color: Theme.of(context).colorScheme.onSurface,
                               )
                             : null,
                       ),
@@ -1303,20 +2156,22 @@ class _MyHomePageState extends State<MyHomePage> {
   void _scrollToTag(int tagIndex) {
     // Scroll to the selected tag in the filter section
     if (!_filterScrollController.hasClients) return;
-    
+
     // Estimate tag width (padding + icon + text + spacing)
     // Average tag width is approximately 80-100 pixels
     const double estimatedTagWidth = 90.0;
     const double tagPadding = 4.0 * 2; // horizontal padding on both sides
-    
+
     // Calculate scroll position
-    final double scrollPosition = (tagIndex * (estimatedTagWidth + tagPadding)) - 
-        (MediaQuery.of(context).size.width / 2) + (estimatedTagWidth / 2);
-    
+    final double scrollPosition =
+        (tagIndex * (estimatedTagWidth + tagPadding)) -
+        (MediaQuery.of(context).size.width / 2) +
+        (estimatedTagWidth / 2);
+
     // Ensure scroll position is within bounds
     final double maxScroll = _filterScrollController.position.maxScrollExtent;
     final double clampedPosition = scrollPosition.clamp(0.0, maxScroll);
-    
+
     _filterScrollController.animateTo(
       clampedPosition,
       duration: const Duration(milliseconds: 300),
@@ -1336,28 +2191,30 @@ class _MyHomePageState extends State<MyHomePage> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(AppLocalizations.of(context)?.editTag ?? 'Edit Tag'),
-          contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: tagController,
+              controller: tagController,
                       decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context)?.enterTagName ?? 'Enter tag name (max 15 characters)',
+                        hintText:
+                            AppLocalizations.of(context)?.enterTagName ??
+                            'Enter tag name (max 15 characters)',
                         border: const OutlineInputBorder(),
-                        isDense: true,
+                isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
-                      ),
-                      maxLength: 15,
-                      autofocus: true,
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+              ),
+              maxLength: 15,
+              autofocus: true,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1367,22 +2224,20 @@ class _MyHomePageState extends State<MyHomePage> {
                         : Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                     child: InkWell(
-                      onTap: () => _showTagColorPickerDialogForTag(
-                        oldTag,
-                        (colorValue) {
-                          setDialogState(() {
-                            currentColorValue = colorValue;
-                          });
-                          setState(() {
-                            if (colorValue == null) {
-                              _tagColors.remove(oldTag);
-                            } else {
-                              _tagColors[oldTag] = colorValue;
-                            }
-                            _saveData();
-                          });
-                        },
-                      ),
+                      onTap: () =>
+                          _showTagColorPickerDialogForTag(oldTag, (colorValue) {
+                            setDialogState(() {
+                              currentColorValue = colorValue;
+                            });
+                            setState(() {
+                              if (colorValue == null) {
+                                _tagColors.remove(oldTag);
+                              } else {
+                                _tagColors[oldTag] = colorValue;
+                              }
+                              _saveData();
+                            });
+                          }),
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
                         padding: const EdgeInsets.all(8),
@@ -1390,7 +2245,9 @@ class _MyHomePageState extends State<MyHomePage> {
                           border: Border.all(
                             color: currentColorValue != null
                                 ? Color(currentColorValue!)
-                                : Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.outline.withValues(alpha: 0.3),
                             width: 1.5,
                           ),
                           borderRadius: BorderRadius.circular(8),
@@ -1400,13 +2257,15 @@ class _MyHomePageState extends State<MyHomePage> {
                           size: 20,
                           color: currentColorValue != null
                               ? Color(currentColorValue!)
-                              : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
                       ),
                     ),
                   ),
                 ],
-              ),
+            ),
             const SizedBox(height: 8),
             // Delete button aligned to right
             Align(
@@ -1417,23 +2276,31 @@ class _MyHomePageState extends State<MyHomePage> {
                   showDialog(
                     context: context,
                     builder: (context) => AlertDialog(
-                      title: Text(AppLocalizations.of(context)?.deleteTag ?? 'Delete Tag'),
+                        title: Text(
+                          AppLocalizations.of(context)?.deleteTag ??
+                              'Delete Tag',
+                        ),
                       content: Text(
-                        AppLocalizations.of(context)?.deleteTagConfirmation(oldTag) ?? 'Are you sure you want to delete "$oldTag"? This will remove the tag from all messages.',
+                          AppLocalizations.of(
+                                context,
+                              )?.deleteTagConfirmation(oldTag) ??
+                        'Are you sure you want to delete "$oldTag"? This will remove the tag from all messages.',
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+                            child: Text(
+                              AppLocalizations.of(context)?.cancel ?? 'Cancel',
+                            ),
                         ),
                         TextButton(
                           onPressed: () {
-                            final l10n = AppLocalizations.of(context)!;
+                              final l10n = AppLocalizations.of(context)!;
                             _deleteTag(oldTag);
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(l10n.tagDeleted(oldTag)),
+                                  content: Text(l10n.tagDeleted(oldTag)),
                                 duration: const Duration(seconds: 2),
                               ),
                             );
@@ -1441,14 +2308,16 @@ class _MyHomePageState extends State<MyHomePage> {
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.red,
                           ),
-                          child: Text(AppLocalizations.of(context)?.delete ?? 'Delete'),
+                            child: Text(
+                              AppLocalizations.of(context)?.delete ?? 'Delete',
+                            ),
                         ),
                       ],
                     ),
                   );
                 },
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
-                child: Text(AppLocalizations.of(context)?.delete ?? 'Delete'),
+                  child: Text(AppLocalizations.of(context)?.delete ?? 'Delete'),
               ),
             ),
           ],
@@ -1457,7 +2326,7 @@ class _MyHomePageState extends State<MyHomePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
           ),
           TextButton(
             onPressed: () {
@@ -1504,7 +2373,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 Navigator.of(context).pop();
               }
             },
-            child: Text(AppLocalizations.of(context)?.save ?? 'Save'),
+              child: Text(AppLocalizations.of(context)?.save ?? 'Save'),
           ),
         ],
         ),
@@ -1535,20 +2404,20 @@ class _MyHomePageState extends State<MyHomePage> {
     final l10n = AppLocalizations.of(context);
     if (l10n == null) {
       // Fallback if localization not available
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final yesterday = today.subtract(const Duration(days: 1));
-      final messageDate = DateTime(date.year, date.month, date.day);
-      
-      if (messageDate == today) {
-        return 'Today';
-      } else if (messageDate == yesterday) {
-        return 'Yesterday';
-      } else {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final messageDate = DateTime(date.year, date.month, date.day);
+
+    if (messageDate == today) {
+      return 'Today';
+    } else if (messageDate == yesterday) {
+      return 'Yesterday';
+    } else {
         return DateFormat.yMMMMd().format(date);
       }
     }
-    
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -1560,7 +2429,9 @@ class _MyHomePageState extends State<MyHomePage> {
       return l10n.yesterday;
     } else {
       // Use locale-aware date formatting
-      return DateFormat.yMMMMd(Localizations.localeOf(context).toString()).format(date);
+      return DateFormat.yMMMMd(
+        Localizations.localeOf(context).toString(),
+      ).format(date);
     }
   }
 
@@ -1583,7 +2454,7 @@ class _MyHomePageState extends State<MyHomePage> {
     final l10n = AppLocalizations.of(context);
     final todayLabel = l10n?.today ?? 'Today';
     final yesterdayLabel = l10n?.yesterday ?? 'Yesterday';
-    
+
     final entries = grouped.entries.toList();
     entries.sort((a, b) {
       if (a.key == todayLabel) return 1;
@@ -1716,29 +2587,27 @@ class _MyHomePageState extends State<MyHomePage> {
           await file.writeAsString(csvString);
           if (mounted) {
             final l10n = AppLocalizations.of(context)!;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.exportSuccess)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(l10n.exportSuccess)));
           }
         }
       }
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.exportFailed(e.toString()))));
+            ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.exportFailed(e.toString()))),
+            );
+          }
+        }
       }
-    }
-  }
 
   String _generateCsvData() {
     final csvBuffer = StringBuffer();
 
     // Write tags as a comment line
-    csvBuffer.writeln(
-      '#TAGS:${_tags.where((tag) => tag != 'All').join(',')}',
-    );
+    csvBuffer.writeln('#TAGS:${_tags.where((tag) => tag != 'All').join(',')}');
 
     // Write header row
     csvBuffer.writeln('id,text,timestamp,tags');
@@ -1763,7 +2632,7 @@ class _MyHomePageState extends State<MyHomePage> {
       // For simplicity, we'll use a public HTTP gateway that accepts POST
       // Note: In production, you might want to use a dedicated IPFS service
       const ipfsGateway = 'https://ipfs.io/api/v0/add';
-      
+
       final request = http.MultipartRequest('POST', Uri.parse(ipfsGateway));
       request.files.add(
         http.MultipartFile.fromString(
@@ -1773,9 +2642,11 @@ class _MyHomePageState extends State<MyHomePage> {
         ),
       );
 
-      final response = await request.send().timeout(const Duration(seconds: 30));
+      final response = await request.send().timeout(
+        const Duration(seconds: 30),
+      );
       final responseBody = await response.stream.bytesToString();
-      
+
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(responseBody);
         final hash = jsonResponse['Hash'] as String?;
@@ -1783,7 +2654,7 @@ class _MyHomePageState extends State<MyHomePage> {
           return hash;
         }
       }
-      
+
       // Fallback: Try alternative gateway
       return await _uploadToIpfsAlternative(data);
     } catch (e) {
@@ -1798,7 +2669,10 @@ class _MyHomePageState extends State<MyHomePage> {
       // Option 1: Try Cloudflare IPFS gateway
       try {
         const cloudflareGateway = 'https://cloudflare-ipfs.com/api/v0/add';
-        final request = http.MultipartRequest('POST', Uri.parse(cloudflareGateway));
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse(cloudflareGateway),
+        );
         request.files.add(
           http.MultipartFile.fromString(
             'file',
@@ -1807,9 +2681,11 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         );
 
-        final response = await request.send().timeout(const Duration(seconds: 30));
+        final response = await request.send().timeout(
+          const Duration(seconds: 30),
+        );
         final responseBody = await response.stream.bytesToString();
-        
+
         if (response.statusCode == 200) {
           final jsonResponse = json.decode(responseBody);
           final hash = jsonResponse['Hash'] as String?;
@@ -1833,9 +2709,11 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         );
 
-        final response = await request.send().timeout(const Duration(seconds: 30));
+        final response = await request.send().timeout(
+          const Duration(seconds: 30),
+        );
         final responseBody = await response.stream.bytesToString();
-        
+
         if (response.statusCode == 200) {
           final jsonResponse = json.decode(responseBody);
           final hash = jsonResponse['Hash'] as String?;
@@ -1858,9 +2736,9 @@ class _MyHomePageState extends State<MyHomePage> {
     if (_messages.isEmpty) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.noDataToShare)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.noDataToShare)));
       }
       return;
     }
@@ -1870,17 +2748,15 @@ class _MyHomePageState extends State<MyHomePage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
     try {
       final csvData = _generateCsvData();
-      
+
       // Always upload to IPFS - QR code will only contain the IPFS link (hash)
       final ipfsHash = await _uploadToIpfs(csvData);
-      
+
       final l10n = AppLocalizations.of(context)!;
       if (ipfsHash == null) {
         // IPFS upload failed - show error
@@ -1888,7 +2764,11 @@ class _MyHomePageState extends State<MyHomePage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(l10n.failedToGenerateQrCode('IPFS upload failed. Please check your internet connection and try again.')),
+              content: Text(
+                l10n.failedToGenerateQrCode(
+                  'IPFS upload failed. Please check your internet connection and try again.',
+                ),
+              ),
             ),
           );
         }
@@ -1922,7 +2802,10 @@ class _MyHomePageState extends State<MyHomePage> {
           children: [
             const Icon(Icons.qr_code),
             const SizedBox(width: 8),
-            Text(AppLocalizations.of(context)?.shareViaQrCode ?? 'Share via QR Code'),
+            Text(
+              AppLocalizations.of(context)?.shareViaQrCode ??
+                  'Share via QR Code',
+            ),
           ],
         ),
         content: SingleChildScrollView(
@@ -1990,7 +2873,7 @@ class _MyHomePageState extends State<MyHomePage> {
       // Check if it's an IPFS link
       if (qrData.startsWith('ipfs://')) {
         final hash = qrData.substring(7);
-        
+
         // Try multiple IPFS gateways
         final gateways = [
           'https://ipfs.io/ipfs/$hash',
@@ -1998,14 +2881,14 @@ class _MyHomePageState extends State<MyHomePage> {
           'https://dweb.link/ipfs/$hash',
           'https://gateway.pinata.cloud/ipfs/$hash',
         ];
-        
+
         bool success = false;
         for (final gatewayUrl in gateways) {
           try {
-            final response = await http.get(
-              Uri.parse(gatewayUrl),
-            ).timeout(const Duration(seconds: 10));
-            
+            final response = await http
+                .get(Uri.parse(gatewayUrl))
+                .timeout(const Duration(seconds: 10));
+
             if (response.statusCode == 200) {
               csvData = response.body;
               success = true;
@@ -2016,9 +2899,11 @@ class _MyHomePageState extends State<MyHomePage> {
             continue;
           }
         }
-        
+
         if (!success) {
-          throw Exception('Failed to fetch from IPFS network. Please check your internet connection.');
+          throw Exception(
+            'Failed to fetch from IPFS network. Please check your internet connection.',
+          );
         }
       } else {
         // Legacy support: Direct CSV data (for backward compatibility with old QR codes)
@@ -2041,139 +2926,132 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   Future<void> _importCsvData(String csvString) async {
-    final lines = csvString
-        .split('\n')
-        .where((line) => line.trim().isNotEmpty)
-        .toList();
+        final lines = csvString
+            .split('\n')
+            .where((line) => line.trim().isNotEmpty)
+            .toList();
 
-    if (lines.isEmpty) {
-      if (mounted) {
+        if (lines.isEmpty) {
+          if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(
-          context,
+            ScaffoldMessenger.of(
+              context,
         ).showSnackBar(SnackBar(content: Text(l10n.csvFileEmpty)));
-      }
-      return;
-    }
+          }
+          return;
+        }
 
-    // Show confirmation dialog
+        // Show confirmation dialog
     final l10n = AppLocalizations.of(context)!;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
         title: Text(l10n.importDataTitle),
         content: Text(l10n.importDataConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.import),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
 
     if (confirm != true) return;
 
-    final importedMessages = <Message>[];
-    final importedTags = <String>['All'];
-    var headerFound = false;
+          final importedMessages = <Message>[];
+          final importedTags = <String>['All'];
+          var headerFound = false;
 
-    for (final line in lines) {
-      final trimmedLine = line.trim();
-      if (trimmedLine.isEmpty) continue;
+          for (final line in lines) {
+            final trimmedLine = line.trim();
+            if (trimmedLine.isEmpty) continue;
 
-      if (trimmedLine.startsWith('#TAGS:')) {
+            if (trimmedLine.startsWith('#TAGS:')) {
         final tagsString = trimmedLine.substring(6);
-        if (tagsString.isNotEmpty) {
-          final tags = tagsString
-              .split(',')
-              .where((tag) => tag.trim().isNotEmpty)
-              .toList();
-          importedTags.addAll(tags);
-        }
-        continue;
-      }
-
-      if (trimmedLine.toLowerCase() == 'id,text,timestamp,tag' ||
-          trimmedLine.toLowerCase() == 'id,text,timestamp,tags') {
-        headerFound = true;
-        continue;
-      }
-
-      if (headerFound || !trimmedLine.startsWith('#')) {
-        try {
-          final fields = _parseCsvLine(trimmedLine);
-          if (fields.length >= 3) {
-            final id = fields[0].trim();
-            final text = fields[1].trim();
-            final timestampStr = fields[2].trim();
-
-            List<String> tags = [];
-            if (fields.length > 3 && fields[3].trim().isNotEmpty) {
-              final tagsStr = fields[3].trim();
-              if (tagsStr.contains(';')) {
-                tags = tagsStr
-                    .split(';')
-                    .where((t) => t.trim().isNotEmpty)
-                    .map((t) => t.trim())
+              if (tagsString.isNotEmpty) {
+                final tags = tagsString
+                    .split(',')
+                    .where((tag) => tag.trim().isNotEmpty)
                     .toList();
-              } else {
-                tags = [tagsStr];
+                importedTags.addAll(tags);
+              }
+              continue;
+            }
+
+            if (trimmedLine.toLowerCase() == 'id,text,timestamp,tag' ||
+                trimmedLine.toLowerCase() == 'id,text,timestamp,tags') {
+              headerFound = true;
+              continue;
+            }
+
+            if (headerFound || !trimmedLine.startsWith('#')) {
+              try {
+                final fields = _parseCsvLine(trimmedLine);
+                if (fields.length >= 3) {
+                  final id = fields[0].trim();
+                  final text = fields[1].trim();
+                  final timestampStr = fields[2].trim();
+
+                  List<String> tags = [];
+                  if (fields.length > 3 && fields[3].trim().isNotEmpty) {
+                    final tagsStr = fields[3].trim();
+                    if (tagsStr.contains(';')) {
+                      tags = tagsStr
+                          .split(';')
+                          .where((t) => t.trim().isNotEmpty)
+                          .map((t) => t.trim())
+                          .toList();
+                    } else {
+                      tags = [tagsStr];
+                    }
+                  }
+
+            if (id.isNotEmpty && text.isNotEmpty && timestampStr.isNotEmpty) {
+                    final timestamp = DateTime.parse(timestampStr);
+                    importedMessages.add(
+                Message(id: id, text: text, timestamp: timestamp, tags: tags),
+                    );
+                  }
+                }
+              } catch (e) {
+                continue;
               }
             }
-
-            if (id.isNotEmpty &&
-                text.isNotEmpty &&
-                timestampStr.isNotEmpty) {
-              final timestamp = DateTime.parse(timestampStr);
-              importedMessages.add(
-                Message(
-                  id: id,
-                  text: text,
-                  timestamp: timestamp,
-                  tags: tags,
-                ),
-              );
-            }
           }
-        } catch (e) {
-          continue;
-        }
-      }
-    }
 
-    setState(() {
-      _messages.clear();
-      _messages.addAll(importedMessages);
+          setState(() {
+            _messages.clear();
+            _messages.addAll(importedMessages);
 
-      _tags.clear();
-      final tagsToAdd = importedTags
-          .where((tag) => tag != 'All')
-          .take(10)
-          .toList();
+            _tags.clear();
+            final tagsToAdd = importedTags
+                .where((tag) => tag != 'All')
+                .take(10)
+                .toList();
       _tags.add('All');
-      _tags.addAll(tagsToAdd);
+            _tags.addAll(tagsToAdd);
 
-      _updateCachedListItems();
-      _selectedTag = 'All';
-      _selectedTagsForMessage.clear();
-    });
+            _updateCachedListItems();
+            _selectedTag = 'All';
+            _selectedTagsForMessage.clear();
+          });
 
-    await _saveData();
+          await _saveData();
 
-    if (mounted) {
+          if (mounted) {
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
           content: Text(l10n.dataImportedSuccessfully(importedMessages.length)),
-        ),
-      );
-    }
-  }
+              ),
+            );
+          }
+        }
 
   List<String> _parseCsvLine(String line) {
     final fields = <String>[];
@@ -2221,9 +3099,9 @@ class _MyHomePageState extends State<MyHomePage> {
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.importFailed(e.toString()))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.importFailed(e.toString()))),
+        );
       }
     }
   }
@@ -2317,8 +3195,10 @@ class _MyHomePageState extends State<MyHomePage> {
           IconButton(
             icon: const Icon(Icons.palette),
             onPressed: () => _showColorPickerDialog(),
-            tooltip: AppLocalizations.of(context)?.changeThemeColor ?? 'Change theme color',
-          ),
+            tooltip:
+                AppLocalizations.of(context)?.changeThemeColor ??
+                'Change theme color',
+            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -2369,11 +3249,13 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
+          Column(
+            children: [
               // Filter tags at the top
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               border: Border(
@@ -2423,31 +3305,31 @@ class _MyHomePageState extends State<MyHomePage> {
                           // Determine background color
                           final backgroundColor = tagColor != null
                               ? (isSelected
-                                  ? tagColor.withValues(alpha: 0.3)
-                                  : tagColor.withValues(alpha: 0.15))
+                                    ? tagColor.withValues(alpha: 0.3)
+                                    : tagColor.withValues(alpha: 0.15))
                               : Color.lerp(
-                                  isSelected
-                                      ? Theme.of(
-                                          context,
-                                        ).colorScheme.primaryContainer
-                                      : Theme.of(context)
+                                isSelected
+                                    ? Theme.of(
+                                        context,
+                                      ).colorScheme.primaryContainer
+                                    : Theme.of(context)
                                           .colorScheme
                                           .surfaceContainerHighest
-                                          .withValues(alpha: 0.5),
-                                  Theme.of(context).colorScheme.primary,
-                                  flashOpacity * 0.5, // Flash intensity
+                                            .withValues(alpha: 0.5),
+                                Theme.of(context).colorScheme.primary,
+                                flashOpacity * 0.5, // Flash intensity
                                 );
                           // Determine border color
                           final borderColor = tagColor != null
                               ? (isSelected
-                                  ? tagColor.withValues(alpha: 0.6)
-                                  : tagColor.withValues(alpha: 0.3))
+                                    ? tagColor.withValues(alpha: 0.6)
+                                    : tagColor.withValues(alpha: 0.3))
                               : Color.lerp(
                                   isSelected
                                       ? Theme.of(context).colorScheme.primary
-                                          .withValues(alpha: 0.3)
+                                            .withValues(alpha: 0.3)
                                       : Theme.of(context).colorScheme.outline
-                                          .withValues(alpha: 0.2),
+                                            .withValues(alpha: 0.2),
                                   Theme.of(context).colorScheme.primary,
                                   flashOpacity,
                                 );
@@ -2455,11 +3337,11 @@ class _MyHomePageState extends State<MyHomePage> {
                           final textIconColor = tagColor != null && isSelected
                               ? tagColor
                               : (isSelected
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimaryContainer
-                                  : Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.7));
+                                    ? Theme.of(
+                                        context,
+                                      ).colorScheme.onPrimaryContainer
+                                    : Theme.of(context).colorScheme.onSurface
+                                          .withValues(alpha: 0.7));
                           return Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -2468,10 +3350,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             decoration: BoxDecoration(
                               color: backgroundColor,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: borderColor!,
-                                width: 1,
-                              ),
+                              border: Border.all(color: borderColor!, width: 1),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -2487,7 +3366,9 @@ class _MyHomePageState extends State<MyHomePage> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: textIconColor,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
                                   ),
                                 ),
                               ],
@@ -2499,10 +3380,10 @@ class _MyHomePageState extends State<MyHomePage> {
                   );
                 }).toList(),
               ),
-              ),
             ),
+          ),
           // Message list in the middle
-              Expanded(
+          Expanded(
             child: _filteredMessages.isEmpty
                 ? Center(
                     child: Text(
@@ -2515,6 +3396,9 @@ class _MyHomePageState extends State<MyHomePage> {
                 : (_cachedListItems ?? _buildListItems()).isEmpty
                 ? const SizedBox.shrink()
                 : ListView.builder(
+                    key: ValueKey(
+                      'messages_${_messages.length}_${_messages.map((m) => '${m.id}_${m.timestamp.millisecondsSinceEpoch}').join('_')}',
+                    ),
                     controller: _scrollController,
                     padding: const EdgeInsets.all(16),
                     itemCount: (_cachedListItems ?? _buildListItems()).length,
@@ -2546,7 +3430,9 @@ class _MyHomePageState extends State<MyHomePage> {
                       final message = item.message!;
                       final isAnimating = _animatingMessageId == message.id;
                       return Dismissible(
-                        key: Key(message.id),
+                        key: Key(
+                          '${message.id}_${message.timestamp.millisecondsSinceEpoch}_${message.drawingPath ?? ''}_${message.imagePath ?? ''}',
+                        ),
                         direction: DismissDirection.endToStart,
                         background: Container(
                           margin: const EdgeInsets.only(bottom: 12),
@@ -2593,7 +3479,80 @@ class _MyHomePageState extends State<MyHomePage> {
                                               horizontal: 16,
                                               vertical: 8,
                                             ),
-                                        title: GestureDetector(
+                                        title: message.isDrawing
+                                            ? Container(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                      maxHeight: 300,
+                                                    ),
+                                                child: Image.file(
+                                                  File(message.drawingPath!),
+                                                  key: ValueKey(
+                                                    '${message.id}_${message.drawingPath}_${message.timestamp.millisecondsSinceEpoch}',
+                                                  ),
+                                                  fit: BoxFit.contain,
+                                                  cacheWidth: null,
+                                                  cacheHeight: null,
+                                                  errorBuilder:
+                                                      (
+                                                        context,
+                                                        error,
+                                                        stackTrace,
+                                                      ) {
+                                                        return Container(
+                                                          padding:
+                                                              const EdgeInsets.all(
+                                                                16,
+                                                              ),
+                                                          child: Text(
+                                                            AppLocalizations.of(
+                                                                  context,
+                                                                )?.drawingNotFound ??
+                                                                'Drawing not found',
+                                                            style: TextStyle(
+                                                              color: Theme.of(
+                                                                context,
+                                                              ).colorScheme.error,
+                                                            ),
+                                                          ),
+                                                        );
+                                                      },
+                                                ),
+                                              )
+                                            : message.isImage
+                                                ? GestureDetector(
+                                                    onTap: () =>
+                                                        _showPhotoPreview(
+                                                          context,
+                                                          message.imagePath!,
+                                                        ),
+                                                    child: Container(
+                                                      constraints:
+                                                          const BoxConstraints(
+                                                            maxHeight: 300,
+                                                          ),
+                                                      child: Image.file(
+                                                        File(message.imagePath!),
+                                                        key: ValueKey(
+                                                          '${message.id}_${message.imagePath}_${message.timestamp.millisecondsSinceEpoch}',
+                                                        ),
+                                                        fit: BoxFit.contain,
+                                                        errorBuilder:
+                                                            (context, error, stackTrace) {
+                                                              return Container(
+                                                                padding: const EdgeInsets.all(16),
+                                                                child: Text(
+                                                                  'Image not found',
+                                                                  style: TextStyle(
+                                                                    color: Theme.of(context).colorScheme.error,
+                                                                  ),
+                                                                ),
+                                                              );
+                                                            },
+                                                      ),
+                                                    ),
+                                                  )
+                                                : GestureDetector(
                                           onLongPress: () {
                                             final url = _extractUrl(
                                               message.text,
@@ -2602,21 +3561,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                               _openUrl(url);
                                             }
                                           },
-                                          child: Text(
-                                            message.text,
-                                            style: TextStyle(
-                                              color:
-                                                  _extractUrl(message.text) !=
-                                                      null
-                                                  ? Theme.of(
-                                                      context,
-                                                    ).colorScheme.primary
-                                                  : null,
-                                              decoration:
-                                                  _extractUrl(message.text) !=
-                                                      null
-                                                  ? TextDecoration.underline
-                                                  : null,
+                                          child: Text.rich(
+                                            _buildMessageRichText(
+                                              message.text,
+                                              context,
                                             ),
                                           ),
                                         ),
@@ -2630,7 +3578,11 @@ class _MyHomePageState extends State<MyHomePage> {
                                               ),
                                               onPressed: () =>
                                                   _copyMessage(message.text),
-                                              tooltip: AppLocalizations.of(context)?.copyMessage ?? 'Copy message',
+                                              tooltip:
+                                                  AppLocalizations.of(
+                                                    context,
+                                                  )?.copyMessage ??
+                                                  'Copy message',
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(
                                                 minWidth: 24,
@@ -2662,20 +3614,27 @@ class _MyHomePageState extends State<MyHomePage> {
                                               ),
                                               iconSize: 16,
                                               itemBuilder: (context) => [
-                                                PopupMenuItem(
-                                                  value: 'edit',
-                                                  child: Row(
-                                                    children: [
-                                                      const Icon(
-                                                        Icons.edit,
-                                                        size: 20,
-                                                      ),
-                                                      const SizedBox(width: 8),
-                                                      Text(AppLocalizations.of(context)?.edit ?? 'Edit'),
-                                                    ],
+                                                if (!message.isImage) ...[
+                                                  PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Row(
+                                                      children: [
+                                                        const Icon(
+                                                          Icons.edit,
+                                                          size: 20,
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        Text(
+                                                          AppLocalizations.of(
+                                                                context,
+                                                              )?.edit ??
+                                                              'Edit',
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
-                                                ),
-                                                const PopupMenuDivider(),
+                                                  const PopupMenuDivider(),
+                                                ],
                                                 PopupMenuItem(
                                                   value: 'manage_tags',
                                                   child: Row(
@@ -2685,7 +3644,12 @@ class _MyHomePageState extends State<MyHomePage> {
                                                         size: 20,
                                                       ),
                                                       const SizedBox(width: 8),
-                                                      Text(AppLocalizations.of(context)?.manageTags ?? 'Manage Tags'),
+                                                      Text(
+                                                        AppLocalizations.of(
+                                                              context,
+                                                            )?.manageTags ??
+                                                            'Manage Tags',
+                                                      ),
                                                     ],
                                                   ),
                                                 ),
@@ -2708,28 +3672,38 @@ class _MyHomePageState extends State<MyHomePage> {
                                             runSpacing: 6,
                                             children: message.tags.map((tag) {
                                               // Get custom tag color if available
-                                              final tagColorValue = _tagColors[tag];
-                                              final tagColor = tagColorValue != null
+                                              final tagColorValue =
+                                                  _tagColors[tag];
+                                              final tagColor =
+                                                  tagColorValue != null
                                                   ? Color(tagColorValue)
                                                   : null;
-                                              final backgroundColor = tagColor != null
-                                                  ? tagColor.withValues(alpha: 0.3)
+                                              final backgroundColor =
+                                                  tagColor != null
+                                                  ? tagColor.withValues(
+                                                      alpha: 0.3,
+                                                    )
                                                   : Theme.of(context)
-                                                      .colorScheme
-                                                      .primaryContainer;
-                                              final borderColor = tagColor != null
-                                                  ? tagColor.withValues(alpha: 0.6)
+                                                        .colorScheme
+                                                        .primaryContainer;
+                                              final borderColor =
+                                                  tagColor != null
+                                                  ? tagColor.withValues(
+                                                      alpha: 0.6,
+                                                    )
                                                   : Theme.of(context)
-                                                      .colorScheme
-                                                      .primary
-                                                      .withValues(alpha: 0.3);
-                                              final textIconColor = tagColor != null
+                                                        .colorScheme
+                                                        .primary
+                                                        .withValues(alpha: 0.3);
+                                              final textIconColor =
+                                                  tagColor != null
                                                   ? tagColor
                                                   : Theme.of(context)
-                                                      .colorScheme
-                                                      .onPrimaryContainer;
+                                                        .colorScheme
+                                                        .onPrimaryContainer;
                                               // Make tag clickable when "All" is selected
-                                              final isClickable = _selectedTag == 'All';
+                                              final isClickable =
+                                                  _selectedTag == 'All';
                                               final tagWidget = Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
@@ -2767,7 +3741,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                                   ],
                                                 ),
                                               );
-                                              
+
                                               if (isClickable) {
                                                 return GestureDetector(
                                                   onTap: () {
@@ -2775,17 +3749,25 @@ class _MyHomePageState extends State<MyHomePage> {
                                                       _selectedTag = tag;
                                                       _updateCachedListItems();
                                                       // Scroll to selected tag in filter section
-                                                      final tagIndex = _tags.indexOf(tag);
+                                                      final tagIndex = _tags
+                                                          .indexOf(tag);
                                                       if (tagIndex != -1) {
                                                         _scrollToTag(tagIndex);
                                                       }
                                                       // Scroll to top to show filtered results
-                                                      if (_scrollController.hasClients) {
-                                                        _scrollController.animateTo(
-                                                          0,
-                                                          duration: const Duration(milliseconds: 300),
-                                                          curve: Curves.easeOut,
-                                                        );
+                                                      if (_scrollController
+                                                          .hasClients) {
+                                                        _scrollController
+                                                            .animateTo(
+                                                              0,
+                                                              duration:
+                                                                  const Duration(
+                                                                    milliseconds:
+                                                                        300,
+                                                                  ),
+                                                              curve: Curves
+                                                                  .easeOut,
+                                                            );
                                                       }
                                                     });
                                                   },
@@ -2807,9 +3789,9 @@ class _MyHomePageState extends State<MyHomePage> {
                       );
                     },
                   ),
-              ),
-              // Input area at the bottom
-              SafeArea(
+          ),
+          // Input area at the bottom
+          SafeArea(
             top: false,
             child: Container(
               decoration: BoxDecoration(
@@ -2880,7 +3862,8 @@ class _MyHomePageState extends State<MyHomePage> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                AppLocalizations.of(context)?.selectTags ?? 'Select tags:',
+                                AppLocalizations.of(context)?.selectTags ??
+                                'Select tags:',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       fontSize: 11,
@@ -2921,48 +3904,69 @@ class _MyHomePageState extends State<MyHomePage> {
                                           _showEditTagDialog(tag),
                                       child: Builder(
                                         builder: (context) {
-                                          final isSelected = _selectedTagsForMessage.contains(tag);
+                                          final isSelected =
+                                              _selectedTagsForMessage.contains(
+                                                tag,
+                                              );
                                           // Get custom tag color if available
                                           final tagColorValue = _tagColors[tag];
                                           final tagColor = tagColorValue != null
                                               ? Color(tagColorValue)
                                               : null;
                                           // Determine colors
-                                          final backgroundColor = tagColor != null
+                                          final backgroundColor =
+                                              tagColor != null
                                               ? (isSelected
-                                                  ? tagColor.withValues(alpha: 0.3)
-                                                  : tagColor.withValues(alpha: 0.15))
+                                                    ? tagColor.withValues(
+                                                        alpha: 0.3,
+                                                      )
+                                                    : tagColor.withValues(
+                                                        alpha: 0.15,
+                                                      ))
                                               : (isSelected
-                                                  ? Theme.of(
-                                                      context,
-                                                    ).colorScheme.primaryContainer
-                                                  : Theme.of(context)
-                                                      .colorScheme
-                                                      .surfaceContainerHighest
-                                                      .withValues(alpha: 0.5));
+                                                    ? Theme.of(context)
+                                                          .colorScheme
+                                                          .primaryContainer
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .surfaceContainerHighest
+                                                          .withValues(
+                                                            alpha: 0.5,
+                                                          ));
                                           final borderColor = tagColor != null
                                               ? (isSelected
-                                                  ? tagColor.withValues(alpha: 0.6)
-                                                  : tagColor.withValues(alpha: 0.3))
+                                                    ? tagColor.withValues(
+                                                        alpha: 0.6,
+                                                      )
+                                                    : tagColor.withValues(
+                                                        alpha: 0.3,
+                                                      ))
                                               : (isSelected
-                                                  ? Theme.of(context)
+                                                ? Theme.of(context)
                                                       .colorScheme
                                                       .primary
-                                                      .withValues(alpha: 0.3)
-                                                  : Theme.of(context)
+                                                          .withValues(
+                                                            alpha: 0.3,
+                                                          )
+                                                : Theme.of(context)
                                                       .colorScheme
                                                       .outline
-                                                      .withValues(alpha: 0.2));
-                                          final textIconColor = tagColor != null && isSelected
+                                                          .withValues(
+                                                            alpha: 0.2,
+                                                          ));
+                                          final textIconColor =
+                                              tagColor != null && isSelected
                                               ? tagColor
                                               : (isSelected
-                                                  ? Theme.of(context)
-                                                      .colorScheme
-                                                      .onPrimaryContainer
-                                                  : Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurface
-                                                      .withValues(alpha: 0.7));
+                                                    ? Theme.of(context)
+                                                          .colorScheme
+                                                          .onPrimaryContainer
+                                                    : Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface
+                                                          .withValues(
+                                                            alpha: 0.7,
+                                                          ));
                                           return Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 10,
@@ -2970,33 +3974,32 @@ class _MyHomePageState extends State<MyHomePage> {
                                             ),
                                             decoration: BoxDecoration(
                                               color: backgroundColor,
-                                              borderRadius: BorderRadius.circular(
-                                                12,
-                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                               border: Border.all(
                                                 color: borderColor,
-                                                width: 1,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.label,
+                                              size: 12,
+                                                  color: textIconColor,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              tag,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                    color: textIconColor,
+                                                fontWeight: FontWeight.w500,
                                               ),
                                             ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.label,
-                                                  size: 12,
-                                                  color: textIconColor,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  tag,
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: textIconColor,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                          ],
+                                        ),
                                           );
                                         },
                                       ),
@@ -3034,7 +4037,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            AppLocalizations.of(context)?.newTag ?? 'New Tag',
+                                            AppLocalizations.of(
+                                                  context,
+                                                )?.newTag ??
+                                            'New Tag',
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: Theme.of(context)
@@ -3072,9 +4078,11 @@ class _MyHomePageState extends State<MyHomePage> {
                         size: 18,
                       ),
                       label: Text(
-                        _isTagExpanded 
-                          ? (AppLocalizations.of(context)?.hideTags ?? 'Hide tags')
-                          : (AppLocalizations.of(context)?.tagMessage ?? 'Tag message'),
+                        _isTagExpanded
+                            ? (AppLocalizations.of(context)?.hideTags ??
+                                  'Hide tags')
+                            : (AppLocalizations.of(context)?.tagMessage ??
+                                  'Tag message'),
                         style: const TextStyle(fontSize: 13),
                       ),
                       style: TextButton.styleFrom(
@@ -3087,7 +4095,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       ),
                     ),
                   ),
-                  // Input box and send button
+                  // Input box and send button, with floating format toolbox
                   Padding(
                     padding: EdgeInsets.only(
                       left: 12,
@@ -3097,12 +4105,40 @@ class _MyHomePageState extends State<MyHomePage> {
                           ? 4
                           : 8, // Less padding if safe area already provides space
                     ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                      ),
-                      child: Row(
-                        children: [
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Row(
+                          children: [
+                            // Add button (drawing or photos)
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.secondaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: _showAddAttachmentOptions,
+                                borderRadius: BorderRadius.circular(24),
+                                child: Container(
+                                  width: 48,
+                                  height: 48,
+                                  padding: const EdgeInsets.all(0),
+                                  child: Icon(
+                                    Icons.add,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSecondaryContainer,
+                                    size: 28,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(
@@ -3115,8 +4151,13 @@ class _MyHomePageState extends State<MyHomePage> {
                               constraints: const BoxConstraints(minHeight: 48),
                               child: TextField(
                                 controller: _messageController,
+                                focusNode: _messageFocusNode,
                                 decoration: InputDecoration(
-                                  hintText: AppLocalizations.of(context)?.typeYourMessage ?? 'Type your message...',
+                                  hintText:
+                                      AppLocalizations.of(
+                                      context,
+                                      )?.typeYourMessage ??
+                                      'Type your message...',
                                   hintStyle: TextStyle(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -3137,9 +4178,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                     context,
                                   ).colorScheme.onSurface,
                                 ),
-                                maxLines: null,
-                                textInputAction: TextInputAction.send,
-                                onSubmitted: (_) => _sendMessage(),
+                                minLines: 1,
+                                maxLines: 6,
+                                textInputAction: TextInputAction.newline,
+                                keyboardType: TextInputType.multiline,
                               ),
                             ),
                           ),
@@ -3180,14 +4222,99 @@ class _MyHomePageState extends State<MyHomePage> {
                           ),
                         ],
                       ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-              ),
+          ),
             ],
           ),
+          // Vertical format toolbox on the right, centered; only when message field is focused
+          if (_isMessageFieldFocused)
+            Positioned(
+              right: 8,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: Material(
+                  elevation: 4,
+                  shadowColor: Colors.black26,
+                  borderRadius: BorderRadius.circular(12),
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () => _insertFormatting('**', '**'),
+                          icon: const Icon(Icons.format_bold, size: 22),
+                          tooltip: AppLocalizations.of(context)?.formatBold ?? 'Bold',
+                          style: IconButton.styleFrom(
+                            padding: const EdgeInsets.all(8),
+                            minimumSize: const Size(36, 36),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => _insertFormatting('*', '*'),
+                          icon: const Icon(Icons.format_italic, size: 22),
+                          tooltip: AppLocalizations.of(context)?.formatItalic ?? 'Italic',
+                          style: IconButton.styleFrom(
+                            padding: const EdgeInsets.all(8),
+                            minimumSize: const Size(36, 36),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showPhotoPreview(BuildContext context, String imagePath) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black54,
+            iconTheme: const IconThemeData(color: Colors.white),
+            leading: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(context).pop(),
+              tooltip: 'Close',
+            ),
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.file(
+                File(imagePath),
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    AppLocalizations.of(context)?.drawingNotFound ?? 'Image not found',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -3218,7 +4345,11 @@ class _MyHomePageState extends State<MyHomePage> {
             children: [
               Icon(Icons.palette, color: textColor),
               const SizedBox(width: 8),
-              Text(AppLocalizations.of(context)?.chooseThemeColor ?? 'Choose Theme Color', style: TextStyle(color: textColor)),
+              Text(
+                AppLocalizations.of(context)?.chooseThemeColor ??
+                    'Choose Theme Color',
+                style: TextStyle(color: textColor),
+              ),
             ],
           ),
           content: SizedBox(
@@ -3322,7 +4453,10 @@ class _MyHomePageState extends State<MyHomePage> {
                 children: [
                   Icon(Icons.colorize, color: textColor),
                   const SizedBox(width: 8),
-                  Text(AppLocalizations.of(context)?.customColor ?? 'Custom Color', style: TextStyle(color: textColor)),
+                  Text(
+                    AppLocalizations.of(context)?.customColor ?? 'Custom Color',
+                    style: TextStyle(color: textColor),
+                  ),
                 ],
               ),
               content: SizedBox(
@@ -3378,7 +4512,8 @@ class _MyHomePageState extends State<MyHomePage> {
                         SizedBox(
                           width: 80,
                           child: Text(
-                            AppLocalizations.of(context)?.brightness ?? 'Brightness:',
+                            AppLocalizations.of(context)?.brightness ??
+                                'Brightness:',
                             style: TextStyle(fontSize: 14, color: textColor),
                           ),
                         ),
@@ -3464,7 +4599,8 @@ class _MyHomePageState extends State<MyHomePage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        AppLocalizations.of(context)?.welcomeToApp(appName) ?? 'Welcome to $appName!',
+                        AppLocalizations.of(context)?.welcomeToApp(appName) ??
+                        'Welcome to $appName!',
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               fontWeight: FontWeight.bold,
@@ -3484,85 +4620,85 @@ class _MyHomePageState extends State<MyHomePage> {
                           builder: (context) {
                             final l10n = AppLocalizations.of(context)!;
                             return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.edit,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTutorialItem(
+                          context,
+                          Icons.edit,
                                   l10n.createMessages,
                                   l10n.createMessagesDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.label,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.label,
                                   l10n.tagMessages,
                                   l10n.tagMessagesDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.filter_list,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.filter_list,
                                   l10n.filterByTags,
                                   l10n.filterByTagsDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.search,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.search,
                                   l10n.searchMessages,
                                   l10n.searchMessagesDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.add_circle_outline,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.add_circle_outline,
                                   l10n.createNewTags,
                                   l10n.createNewTagsDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.edit_note,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.edit_note,
                                   l10n.editTags,
                                   l10n.editTagsDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.swipe_left,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.swipe_left,
                                   l10n.deleteMessages,
                                   l10n.deleteMessagesDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.content_copy,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.content_copy,
                                   l10n.copyMessages,
                                   l10n.copyMessagesDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.link,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.link,
                                   l10n.openLinks,
                                   l10n.openLinksDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.upload_file,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.upload_file,
                                   l10n.exportImport,
                                   l10n.exportImportDescription,
-                                ),
-                                const SizedBox(height: 16),
-                                _buildTutorialItem(
-                                  context,
-                                  Icons.label_outline,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildTutorialItem(
+                          context,
+                          Icons.label_outline,
                                   l10n.manageMessageTags,
                                   l10n.manageMessageTagsDescription,
-                                ),
-                              ],
+                        ),
+                      ],
                             );
                           },
                         ),
@@ -3660,9 +4796,7 @@ class _MyHomePageState extends State<MyHomePage> {
 class _QRCodeScannerScreen extends StatefulWidget {
   final Function(String) onQRCodeDetected;
 
-  const _QRCodeScannerScreen({
-    required this.onQRCodeDetected,
-  });
+  const _QRCodeScannerScreen({required this.onQRCodeDetected});
 
   @override
   State<_QRCodeScannerScreen> createState() => _QRCodeScannerScreenState();
@@ -3720,7 +4854,9 @@ class _QRCodeScannerScreenState extends State<_QRCodeScannerScreen> {
             if (mounted) {
               final l10n = AppLocalizations.of(context)!;
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(l10n.failedToImportQrCodeData(e.toString()))),
+                SnackBar(
+                  content: Text(l10n.failedToImportQrCodeData(e.toString())),
+                ),
               );
             }
           }
@@ -3732,17 +4868,20 @@ class _QRCodeScannerScreenState extends State<_QRCodeScannerScreen> {
               children: [
                 const Icon(Icons.error_outline, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
-                      Text(
-                        error.errorDetails?.message ?? (AppLocalizations.of(context)?.cameraError ?? 'Camera error'),
-                        style: Theme.of(context).textTheme.titleMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        AppLocalizations.of(context)?.pleaseGrantCameraPermission ?? 'Please grant camera permission in Settings',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
+                Text(
+                  error.errorDetails?.message ??
+                      (AppLocalizations.of(context)?.cameraError ??
+                          'Camera error'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppLocalizations.of(context)?.pleaseGrantCameraPermission ??
+                      'Please grant camera permission in Settings',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 24),
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),

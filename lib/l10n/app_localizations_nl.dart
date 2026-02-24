@@ -319,7 +319,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get changeThemeColor => 'Themakleur wijzigen';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'Tagkleur wijzigen';
 
   @override
   String get copyMessage => 'Bericht kopiëren';
@@ -330,4 +330,67 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'Verleen alstublieft cameratoegang in Instellingen';
+
+  @override
+  String get drawing => 'Tekening';
+
+  @override
+  String get drawingEmpty => 'Tekening is leeg';
+
+  @override
+  String get drawingNotFound => 'Tekening niet gevonden';
+
+  @override
+  String get clear => 'Wissen';
+
+  @override
+  String get formatBold => 'Vet';
+
+  @override
+  String get formatItalic => 'Cursief';
+
+  @override
+  String get photos => 'Foto\'s';
+
+  @override
+  String get photoAccessDenied =>
+      'Toegang tot foto\'s geweigerd. Sta toe in Instellingen.';
+
+  @override
+  String get photoPickerFailed => 'Fotokiezer kon niet worden geopend';
+
+  @override
+  String get changeAppIcon => 'App-pictogram wijzigen';
+
+  @override
+  String get chooseAppIcon => 'App-pictogram kiezen';
+
+  @override
+  String get chooseAppIconHint =>
+      'Kies welk pictogram op je startscherm wordt getoond.';
+
+  @override
+  String get appIconDefaultDesc => 'Origineel JotMsg-pictogram';
+
+  @override
+  String get appIconAlternateDesc => 'Alternatief stijl pictogram';
+
+  @override
+  String get appIconAlternate2 => 'Alternatief 2';
+
+  @override
+  String get appIconAlternate2Desc => 'Tweede alternatief pictogram';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'Het wijzigen van het app-pictogram wordt op dit apparaat niet ondersteund.';
+
+  @override
+  String get appIconDefault => 'Standaard';
+
+  @override
+  String get appIconAlternate => 'Alternatief';
+
+  @override
+  String get appIconChanged => 'App-pictogram gewijzigd.';
 }

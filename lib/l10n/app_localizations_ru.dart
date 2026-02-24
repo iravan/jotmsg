@@ -319,7 +319,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get changeThemeColor => 'Изменить цвет темы';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => 'Изменить цвет метки';
 
   @override
   String get copyMessage => 'Копировать сообщение';
@@ -330,4 +330,67 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get pleaseGrantCameraPermission =>
       'Пожалуйста, предоставьте разрешение на использование камеры в Настройках';
+
+  @override
+  String get drawing => 'Рисование';
+
+  @override
+  String get drawingEmpty => 'Рисунок пуст';
+
+  @override
+  String get drawingNotFound => 'Рисунок не найден';
+
+  @override
+  String get clear => 'Очистить';
+
+  @override
+  String get formatBold => 'Жирный';
+
+  @override
+  String get formatItalic => 'Курсив';
+
+  @override
+  String get photos => 'Фото';
+
+  @override
+  String get photoAccessDenied =>
+      'Доступ к фото запрещён. Разрешите в Настройках.';
+
+  @override
+  String get photoPickerFailed => 'Не удалось открыть выбор фото';
+
+  @override
+  String get changeAppIcon => 'Изменить иконку приложения';
+
+  @override
+  String get chooseAppIcon => 'Выбрать иконку приложения';
+
+  @override
+  String get chooseAppIconHint =>
+      'Выберите иконку для отображения на главном экране.';
+
+  @override
+  String get appIconDefaultDesc => 'Оригинальная иконка JotMsg';
+
+  @override
+  String get appIconAlternateDesc => 'Иконка в альтернативном стиле';
+
+  @override
+  String get appIconAlternate2 => 'Альтернативная 2';
+
+  @override
+  String get appIconAlternate2Desc => 'Вторая альтернативная иконка';
+
+  @override
+  String get appIconChangeNotSupported =>
+      'Смена иконки не поддерживается на этом устройстве.';
+
+  @override
+  String get appIconDefault => 'По умолчанию';
+
+  @override
+  String get appIconAlternate => 'Альтернативная';
+
+  @override
+  String get appIconChanged => 'Иконка приложения изменена.';
 }

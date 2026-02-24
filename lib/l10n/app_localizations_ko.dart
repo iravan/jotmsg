@@ -315,7 +315,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get changeThemeColor => '테마 색상 변경';
 
   @override
-  String get changeTagColor => 'Change Tag Color';
+  String get changeTagColor => '태그 색상 변경';
 
   @override
   String get copyMessage => '메시지 복사';
@@ -325,4 +325,64 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pleaseGrantCameraPermission => '설정에서 카메라 권한을 부여해주세요';
+
+  @override
+  String get drawing => '그리기';
+
+  @override
+  String get drawingEmpty => '그리기가 비어 있습니다';
+
+  @override
+  String get drawingNotFound => '그리기를 찾을 수 없습니다';
+
+  @override
+  String get clear => '지우기';
+
+  @override
+  String get formatBold => '굵게';
+
+  @override
+  String get formatItalic => '기울임';
+
+  @override
+  String get photos => '사진';
+
+  @override
+  String get photoAccessDenied => '사진 액세스가 거부되었습니다. 설정에서 허용해 주세요.';
+
+  @override
+  String get photoPickerFailed => '사진 선택기를 열 수 없습니다';
+
+  @override
+  String get changeAppIcon => '앱 아이콘 변경';
+
+  @override
+  String get chooseAppIcon => '앱 아이콘 선택';
+
+  @override
+  String get chooseAppIconHint => '홈 화면에 표시할 아이콘을 선택하세요.';
+
+  @override
+  String get appIconDefaultDesc => 'JotMsg 기본 아이콘';
+
+  @override
+  String get appIconAlternateDesc => '대체 스타일 아이콘';
+
+  @override
+  String get appIconAlternate2 => '대체 2';
+
+  @override
+  String get appIconAlternate2Desc => '두 번째 대체 아이콘';
+
+  @override
+  String get appIconChangeNotSupported => '이 기기에서는 앱 아이콘 변경을 지원하지 않습니다.';
+
+  @override
+  String get appIconDefault => '기본';
+
+  @override
+  String get appIconAlternate => '대체';
+
+  @override
+  String get appIconChanged => '앱 아이콘이 변경되었습니다.';
 }
