@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:jotmsg/ios_widget_service.dart';
 
 // App constants - will be replaced with localization
 const String appName = 'JotMsg';
@@ -597,7 +598,9 @@ class DashedBorderPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await IosWidgetService.initialize();
   runApp(const MyApp());
 }
 
@@ -1231,6 +1234,19 @@ class _MyHomePageState extends State<MyHomePage> {
         });
       }
     });
+
+    await _syncIosWidget();
+  }
+
+  Future<void> _syncIosWidget() async {
+    await IosWidgetService.syncMessages(
+      getText: (m) => (m as Message).text,
+      getTimestamp: (m) => (m as Message).timestamp,
+      getTags: (m) => (m as Message).tags,
+      isDrawing: (m) => (m as Message).isDrawing,
+      isImage: (m) => (m as Message).isImage,
+      messages: _messages,
+    );
   }
 
   Future<void> _saveData() async {
@@ -1251,6 +1267,8 @@ class _MyHomePageState extends State<MyHomePage> {
     // Save tag colors
     final tagColorsJson = json.encode(_tagColors);
     await prefs.setString('tagColors', tagColorsJson);
+
+    await _syncIosWidget();
   }
 
   void _showAddAttachmentOptions() {
@@ -2531,6 +2549,36 @@ class _MyHomePageState extends State<MyHomePage> {
     return field;
   }
 
+  // Read a media file as base64 for portable export ('' if missing/unreadable)
+  Future<String> _encodeFileBase64(String? path) async {
+    if (path == null || path.isEmpty) return '';
+    try {
+      final file = File(path);
+      if (!await file.exists()) return '';
+      return base64Encode(await file.readAsBytes());
+    } catch (_) {
+      return '';
+    }
+  }
+
+  // Rehydrate base64 media into a local file on import; null on failure
+  Future<String?> _decodeBase64ToFile(
+    String b64,
+    String prefix,
+    String ext,
+    String id,
+  ) async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final path =
+          '${dir.path}/${prefix}_${id}_${DateTime.now().microsecondsSinceEpoch}.$ext';
+      await File(path).writeAsBytes(base64Decode(b64));
+      return path;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _exportData() async {
     try {
       final timestamp = DateTime.now()
@@ -2548,17 +2596,22 @@ class _MyHomePageState extends State<MyHomePage> {
       );
 
       // Write header row
-      csvBuffer.writeln('id,text,timestamp,tags');
+      csvBuffer.writeln('id,text,timestamp,tags,drawing,image');
 
       // Write message rows
       for (final message in _messages) {
         // Join tags with semicolon to avoid conflicts with CSV commas
         final tagsString = message.tags.join(';');
+        // Embed media as base64 so drawings/photos survive across devices
+        final drawingB64 = await _encodeFileBase64(message.drawingPath);
+        final imageB64 = await _encodeFileBase64(message.imagePath);
         csvBuffer.writeln(
           '${_escapeCsvField(message.id)},'
           '${_escapeCsvField(message.text)},'
           '${_escapeCsvField(message.timestamp.toIso8601String())},'
-          '${_escapeCsvField(tagsString)}',
+          '${_escapeCsvField(tagsString)},'
+          '${_escapeCsvField(drawingB64)},'
+          '${_escapeCsvField(imageB64)}',
         );
       }
 
@@ -2983,8 +3036,7 @@ class _MyHomePageState extends State<MyHomePage> {
               continue;
             }
 
-            if (trimmedLine.toLowerCase() == 'id,text,timestamp,tag' ||
-                trimmedLine.toLowerCase() == 'id,text,timestamp,tags') {
+            if (trimmedLine.toLowerCase().startsWith('id,text,timestamp,tag')) {
               headerFound = true;
               continue;
             }
@@ -3011,10 +3063,33 @@ class _MyHomePageState extends State<MyHomePage> {
                     }
                   }
 
-            if (id.isNotEmpty && text.isNotEmpty && timestampStr.isNotEmpty) {
-                    final timestamp = DateTime.parse(timestampStr);
+                  if (id.isEmpty || timestampStr.isEmpty) continue;
+                  final timestamp = DateTime.parse(timestampStr);
+
+                  String? drawingPath;
+                  String? imagePath;
+                  if (fields.length > 4 && fields[4].trim().isNotEmpty) {
+                    drawingPath = await _decodeBase64ToFile(
+                      fields[4].trim(), 'drawing', 'png', id);
+                  }
+                  if (fields.length > 5 && fields[5].trim().isNotEmpty) {
+                    imagePath = await _decodeBase64ToFile(
+                      fields[5].trim(), 'photo', 'jpg', id);
+                  }
+
+                  // Keep media-only messages (empty caption) instead of dropping them
+                  if (text.isNotEmpty ||
+                      drawingPath != null ||
+                      imagePath != null) {
                     importedMessages.add(
-                Message(id: id, text: text, timestamp: timestamp, tags: tags),
+                      Message(
+                        id: id,
+                        text: text,
+                        timestamp: timestamp,
+                        tags: tags,
+                        drawingPath: drawingPath,
+                        imagePath: imagePath,
+                      ),
                     );
                   }
                 }
@@ -3169,7 +3244,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   });
                 },
               )
-            : const SizedBox.shrink(),
+            : const Text(appName),
         actions: [
           if (_isSearchExpanded)
             IconButton(

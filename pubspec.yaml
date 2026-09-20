@@ -47,6 +47,7 @@ dependencies:
   qr_flutter: ^4.1.0
   http: ^1.2.0
   mobile_scanner: ^5.2.3
+  home_widget: ^0.9.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
