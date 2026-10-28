@@ -838,7 +838,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  Color _primaryColor = const Color(0xFF2196F3); // Default Material Blue
+  Color _primaryColor = Colors.black; // Default: monochrome (Threads-style)
 
   @override
   void initState() {
@@ -867,19 +867,39 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
+    // Black = monochrome: black on white in light mode, white on black in dark
+    final isMono = _primaryColor == Colors.black;
+
     // Light theme
-    final lightColorScheme = ColorScheme.fromSeed(
-      seedColor: _primaryColor,
-      primary: _primaryColor,
-      brightness: Brightness.light,
-    );
+    final lightColorScheme = isMono
+        ? ColorScheme.fromSeed(
+            seedColor: Colors.black,
+            dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+            primary: Colors.black,
+            onPrimary: Colors.white,
+            surface: Colors.white,
+          )
+        : ColorScheme.fromSeed(
+            seedColor: _primaryColor,
+            primary: _primaryColor,
+            brightness: Brightness.light,
+          );
 
     // Dark theme with adjusted colors
-    final darkColorScheme = ColorScheme.fromSeed(
-      seedColor: _primaryColor,
-      primary: _primaryColor,
-      brightness: Brightness.dark,
-    );
+    final darkColorScheme = isMono
+        ? ColorScheme.fromSeed(
+            seedColor: Colors.black,
+            dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+            brightness: Brightness.dark,
+            primary: Colors.white,
+            onPrimary: Colors.black,
+            surface: Colors.black,
+          )
+        : ColorScheme.fromSeed(
+            seedColor: _primaryColor,
+            primary: _primaryColor,
+            brightness: Brightness.dark,
+          );
 
     return MaterialApp(
       title: appName,
@@ -1033,7 +1053,6 @@ class _MyHomePageState extends State<MyHomePage> {
     'Other',
   ];
   String _selectedTag = 'All';
-  bool _isTagExpanded = false;
   List<String> _selectedTagsForMessage = [];
   Map<String, int> _tagColors = {}; // Store tag colors: tag name -> color value
   List<_ListItem>? _cachedListItems;
@@ -1059,12 +1078,13 @@ class _MyHomePageState extends State<MyHomePage> {
     // Listen to scroll position to update filter shadow and message elevation
     _scrollController.addListener(() {
       if (_scrollController.hasClients) {
+        // List is reversed: pixels = distance from bottom
         final pixels = _scrollController.position.pixels;
         final maxScroll = _scrollController.position.maxScrollExtent;
-        final isScrolled = pixels > 0;
-        final scrollOffset = pixels;
+        final scrollOffset = maxScroll - pixels; // distance from top
+        final isScrolled = scrollOffset > 0;
         // Check if we're at the bottom (within 50 pixels of the bottom)
-        final isAtBottom = pixels >= maxScroll - 50 || maxScroll <= 0;
+        final isAtBottom = pixels <= 50;
 
         if (isScrolled != _isScrolled ||
             (scrollOffset - _scrollOffset).abs() > 1.0 ||
@@ -1085,65 +1105,17 @@ class _MyHomePageState extends State<MyHomePage> {
     super.dispose();
   }
 
-  // Helper method to scroll to bottom with retry mechanism
-  void _scrollToBottom({int retryCount = 0}) {
-    if (!_scrollController.hasClients) return;
-    
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final currentScroll = _scrollController.position.pixels;
-    
-    // If we're already at the bottom (within 10 pixels), we're done
-    if ((maxScroll - currentScroll).abs() < 10) {
-      if (mounted) {
-        setState(() {
-          _isAtBottom = true;
-        });
-      }
-      return;
-    }
-    
-    // Try to scroll to bottom
-    if (maxScroll > 0) {
-      _scrollController.jumpTo(maxScroll);
-      
-      // Check again after a short delay to see if we need to retry
-      if (retryCount < 5) {
-        Future.delayed(const Duration(milliseconds: 50), () {
-          if (_scrollController.hasClients && mounted) {
-            final newMaxScroll = _scrollController.position.maxScrollExtent;
-            final newCurrentScroll = _scrollController.position.pixels;
-            
-            // If maxScrollExtent increased, we need to scroll more
-            if (newMaxScroll > maxScroll || (newMaxScroll - newCurrentScroll).abs() > 10) {
-              _scrollToBottom(retryCount: retryCount + 1);
-            } else {
-              if (mounted) {
-                setState(() {
-                  _isAtBottom = true;
-                });
-              }
-            }
-          }
-        });
-      } else {
-        // After max retries, ensure we're at bottom
-        if (_scrollController.hasClients) {
-          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-          if (mounted) {
-            setState(() {
-              _isAtBottom = true;
-            });
-          }
-        }
-      }
-    } else {
-      _scrollController.jumpTo(0);
-      if (mounted) {
-        setState(() {
-          _isAtBottom = true;
-        });
-      }
-    }
+  // List is reversed, so the bottom (latest message) is offset 0
+  void _scrollToBottom() {
+    if (!_scrollController.hasClients || !mounted) return;
+    _scrollController.animateTo(
+      0,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+    setState(() {
+      _isAtBottom = true;
+    });
   }
 
   Future<void> _loadData() async {
@@ -1227,7 +1199,7 @@ class _MyHomePageState extends State<MyHomePage> {
     // Scroll to bottom (latest messages) after data is loaded
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
-        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        _scrollController.jumpTo(0);
         // Update button state after scrolling
         setState(() {
           _isAtBottom = true;
@@ -1324,7 +1296,6 @@ class _MyHomePageState extends State<MyHomePage> {
             imagePath: destPath,
           ),
         );
-        _isTagExpanded = false;
         _selectedTag = 'All';
         _animatingMessageId = newMessageId;
         _isFlashingAll = true;
@@ -1373,7 +1344,6 @@ class _MyHomePageState extends State<MyHomePage> {
                   drawingPath: drawingPath,
                 ),
               );
-              _isTagExpanded = false;
               _selectedTag = 'All'; // Reset filter to "All" after sending
               _animatingMessageId = newMessageId;
               _isFlashingAll = true;
@@ -1438,7 +1408,6 @@ class _MyHomePageState extends State<MyHomePage> {
       );
       _messageController.clear();
       // Don't clear selected tags - keep them for next message
-      _isTagExpanded = false;
       _selectedTag = 'All'; // Reset filter to "All" after sending
       _animatingMessageId = newMessageId; // Set message to animate
       _isFlashingAll = true; // Trigger flash animation
@@ -3202,7 +3171,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 onPressed: () {
                   if (_scrollController.hasClients) {
                     _scrollController.animateTo(
-                      _scrollController.position.maxScrollExtent,
+                      0,
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeOut,
                     );
@@ -3342,7 +3311,12 @@ class _MyHomePageState extends State<MyHomePage> {
                 ),
               ),
             ),
-            child: SingleChildScrollView(
+            // Allow mouse drag too (Flutter only drags with touch by default)
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(
+                dragDevices: ui.PointerDeviceKind.values.toSet(),
+              ),
+              child: SingleChildScrollView(
               controller: _filterScrollController,
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -3456,6 +3430,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 }).toList(),
               ),
             ),
+            ),
           ),
           // Message list in the middle
           Expanded(
@@ -3475,12 +3450,15 @@ class _MyHomePageState extends State<MyHomePage> {
                       'messages_${_messages.length}_${_messages.map((m) => '${m.id}_${m.timestamp.millisecondsSinceEpoch}').join('_')}',
                     ),
                     controller: _scrollController,
+                    // Chat-style: latest message anchored at the bottom
+                    reverse: true,
                     padding: const EdgeInsets.all(16),
                     itemCount: (_cachedListItems ?? _buildListItems()).length,
                     cacheExtent: 500,
-                    itemBuilder: (context, index) {
-                      final item =
-                          (_cachedListItems ?? _buildListItems())[index];
+                    itemBuilder: (context, reversedIndex) {
+                      final items = _cachedListItems ?? _buildListItems();
+                      final index = items.length - 1 - reversedIndex;
+                      final item = items[index];
 
                       if (item.isHeader) {
                         return Padding(
@@ -3895,9 +3873,10 @@ class _MyHomePageState extends State<MyHomePage> {
                       ),
                     ),
                   ),
-                  // Expandable tag selection row
-                  if (_isTagExpanded)
-                    Container(
+                  // Tag selection row, shown while the message field is focused
+                  if (_isMessageFieldFocused)
+                    TextFieldTapRegion(
+                    child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 10,
@@ -4136,40 +4115,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         ],
                       ),
                     ),
-                  // Tag button
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
                     ),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _isTagExpanded = !_isTagExpanded;
-                        });
-                      },
-                      icon: Icon(
-                        _isTagExpanded ? Icons.expand_more : Icons.expand_less,
-                        size: 18,
-                      ),
-                      label: Text(
-                        _isTagExpanded
-                            ? (AppLocalizations.of(context)?.hideTags ??
-                                  'Hide tags')
-                            : (AppLocalizations.of(context)?.tagMessage ??
-                                  'Tag message'),
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                  ),
                   // Input box and send button, with floating format toolbox
                   Padding(
                     padding: EdgeInsets.only(
@@ -4395,6 +4341,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _showColorPickerDialog() {
     final colorOptions = [
+      Colors.black, // Monochrome (default)
       const Color(0xFF2196F3), // Blue
       const Color(0xFF4CAF50), // Green
       const Color(0xFF9C27B0), // Purple
@@ -4437,7 +4384,9 @@ class _MyHomePageState extends State<MyHomePage> {
                   runSpacing: 12,
                   alignment: WrapAlignment.center,
                   children: colorOptions.map((color) {
-                    final isSelected = color.value == currentColor.value;
+                    // Monochrome primary is white in dark mode
+                    final isSelected = color.value == currentColor.value ||
+                        (color == Colors.black && currentColor == Colors.white);
                     return GestureDetector(
                       onTap: () {
                         widget.onThemeColorChanged(color);
