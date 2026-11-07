@@ -96,6 +96,9 @@ app.*.map.json
 /windows/
 
 
+# graphify knowledge graph (generated)
+graphify-out/
+
 # Coverage
 coverage/
 
