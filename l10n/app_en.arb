@@ -65,7 +65,7 @@
   "@deleteMessages": {
     "description": "Tutorial item title for deleting messages"
   },
-  "deleteMessagesDescription": "Swipe left on any message to reveal the delete button.",
+  "deleteMessagesDescription": "Swipe left on any message to delete it. Tap Undo in the snackbar to restore it.",
   "@deleteMessagesDescription": {
     "description": "Tutorial description for deleting messages"
   },
@@ -124,6 +124,18 @@
   "noMessagesYet": "No messages yet. Start typing!",
   "@noMessagesYet": {
     "description": "Empty state message when there are no messages"
+  },
+  "noMatchingMessages": "No matching messages",
+  "@noMatchingMessages": {
+    "description": "Empty state when filters or search return no results"
+  },
+  "messageDeleted": "Message deleted",
+  "@messageDeleted": {
+    "description": "SnackBar after deleting a message"
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Undo action label"
   },
   "selectTags": "Select tags:",
   "@selectTags": {

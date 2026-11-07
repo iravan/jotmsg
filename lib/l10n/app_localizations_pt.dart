@@ -63,7 +63,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Deslize para a esquerda em qualquer mensagem para revelar o botão de exclusão.';
+      'Deslize para a esquerda em uma mensagem para excluí-la. Toque em Desfazer na barra para restaurá-la.';
 
   @override
   String get copyMessages => 'Copiar Mensagens';
@@ -110,6 +110,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Ainda não há mensagens. Comece a digitar!';
+
+  @override
+  String get noMatchingMessages => 'Nenhuma mensagem correspondente';
+
+  @override
+  String get messageDeleted => 'Mensagem excluída';
+
+  @override
+  String get undo => 'Desfazer';
 
   @override
   String get selectTags => 'Selecionar tags:';

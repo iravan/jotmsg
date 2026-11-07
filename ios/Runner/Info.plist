@@ -37,6 +37,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>This app needs access to your camera to scan QR codes for importing data from IPFS network.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>JotMsg does not use your location. This entry is required by a built-in camera component and location access is never requested.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app needs access to save exported files to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

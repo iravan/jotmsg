@@ -63,7 +63,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Swipe left on any message to reveal the delete button.';
+      'Swipe left on any message to delete it. Tap Undo in the snackbar to restore it.';
 
   @override
   String get copyMessages => 'Copy Messages';
@@ -110,6 +110,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'No messages yet. Start typing!';
+
+  @override
+  String get noMatchingMessages => 'No matching messages';
+
+  @override
+  String get messageDeleted => 'Message deleted';
+
+  @override
+  String get undo => 'Undo';
 
   @override
   String get selectTags => 'Select tags:';

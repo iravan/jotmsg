@@ -63,7 +63,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Balayez vers la gauche sur n\'importe quel message pour révéler le bouton de suppression.';
+      'Balayez vers la gauche sur un message pour le supprimer. Appuyez sur Annuler dans la bannière pour le restaurer.';
 
   @override
   String get copyMessages => 'Copier des Messages';
@@ -111,6 +111,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noMessagesYet =>
       'Aucun message pour le moment. Commencez à taper !';
+
+  @override
+  String get noMatchingMessages => 'Aucun message correspondant';
+
+  @override
+  String get messageDeleted => 'Message supprimé';
+
+  @override
+  String get undo => 'Annuler';
 
   @override
   String get selectTags => 'Sélectionner les étiquettes :';

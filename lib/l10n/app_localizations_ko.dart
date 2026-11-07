@@ -61,7 +61,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteMessages => '메시지 삭제';
 
   @override
-  String get deleteMessagesDescription => '메시지를 왼쪽으로 스와이프하여 삭제 버튼을 표시합니다.';
+  String get deleteMessagesDescription =>
+      '메시지를 왼쪽으로 스와이프하여 삭제합니다. 스낵바에서 실행 취소를 탭하면 복원할 수 있습니다.';
 
   @override
   String get copyMessages => '메시지 복사';
@@ -107,6 +108,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get noMessagesYet => '아직 메시지가 없습니다. 입력을 시작하세요!';
+
+  @override
+  String get noMatchingMessages => '일치하는 메시지가 없습니다';
+
+  @override
+  String get messageDeleted => '메시지가 삭제되었습니다';
+
+  @override
+  String get undo => '실행 취소';
 
   @override
   String get selectTags => '태그 선택:';

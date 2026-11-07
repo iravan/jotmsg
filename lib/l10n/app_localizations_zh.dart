@@ -58,7 +58,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteMessages => '删除消息';
 
   @override
-  String get deleteMessagesDescription => '在任意消息上向左滑动以显示删除按钮。';
+  String get deleteMessagesDescription => '在任意消息上向左滑动即可删除。点按提示条中的“撤销”可恢复。';
 
   @override
   String get copyMessages => '复制消息';
@@ -101,6 +101,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noMessagesYet => '还没有消息。开始输入吧！';
+
+  @override
+  String get noMatchingMessages => '没有匹配的消息';
+
+  @override
+  String get messageDeleted => '消息已删除';
+
+  @override
+  String get undo => '撤销';
 
   @override
   String get selectTags => '选择标签：';
@@ -432,7 +441,7 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
   String get deleteMessages => '删除消息';
 
   @override
-  String get deleteMessagesDescription => '在任意消息上向左滑动以显示删除按钮。';
+  String get deleteMessagesDescription => '在任意消息上向左滑动即可删除。点按提示条中的“撤销”可恢复。';
 
   @override
   String get copyMessages => '复制消息';
@@ -475,6 +484,15 @@ class AppLocalizationsZhCn extends AppLocalizationsZh {
 
   @override
   String get noMessagesYet => '还没有消息。开始输入吧！';
+
+  @override
+  String get noMatchingMessages => '没有匹配的消息';
+
+  @override
+  String get messageDeleted => '消息已删除';
+
+  @override
+  String get undo => '撤销';
 
   @override
   String get selectTags => '选择标签：';
@@ -806,7 +824,7 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
   String get deleteMessages => '刪除訊息';
 
   @override
-  String get deleteMessagesDescription => '在任意訊息上向左滑動以顯示刪除按鈕。';
+  String get deleteMessagesDescription => '在任意訊息上向左滑動即可刪除。點一下提示列中的「復原」即可還原。';
 
   @override
   String get copyMessages => '複製訊息';
@@ -849,6 +867,15 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get noMessagesYet => '還沒有訊息。開始輸入吧！';
+
+  @override
+  String get noMatchingMessages => '沒有符合的訊息';
+
+  @override
+  String get messageDeleted => '訊息已刪除';
+
+  @override
+  String get undo => '復原';
 
   @override
   String get selectTags => '選擇標籤：';
@@ -1180,7 +1207,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get deleteMessages => '刪除訊息';
 
   @override
-  String get deleteMessagesDescription => '在任意訊息上向左滑動以顯示刪除按鈕。';
+  String get deleteMessagesDescription => '在任意訊息上向左滑動即可刪除。點一下提示列中的「復原」即可還原。';
 
   @override
   String get copyMessages => '複製訊息';
@@ -1223,6 +1250,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get noMessagesYet => '還沒有訊息。開始輸入吧！';
+
+  @override
+  String get noMatchingMessages => '沒有符合的訊息';
+
+  @override
+  String get messageDeleted => '訊息已刪除';
+
+  @override
+  String get undo => '復原';
 
   @override
   String get selectTags => '選擇標籤：';

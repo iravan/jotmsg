@@ -63,7 +63,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Scorri verso sinistra su qualsiasi messaggio per rivelare il pulsante di eliminazione.';
+      'Scorri verso sinistra su un messaggio per eliminarlo. Tocca Annulla nel banner per ripristinarlo.';
 
   @override
   String get copyMessages => 'Copia Messaggi';
@@ -110,6 +110,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Nessun messaggio ancora. Inizia a digitare!';
+
+  @override
+  String get noMatchingMessages => 'Nessun messaggio corrispondente';
+
+  @override
+  String get messageDeleted => 'Messaggio eliminato';
+
+  @override
+  String get undo => 'Annulla';
 
   @override
   String get selectTags => 'Seleziona etichette:';

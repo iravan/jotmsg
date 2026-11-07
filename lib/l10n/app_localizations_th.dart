@@ -63,7 +63,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'ปัดไปทางซ้ายบนข้อความใดๆ เพื่อแสดงปุ่มลบ';
+      'ปัดไปทางซ้ายบนข้อความเพื่อลบ แตะเลิกทำบนแถบแจ้งเตือนเพื่อกู้คืน';
 
   @override
   String get copyMessages => 'คัดลอกข้อความ';
@@ -110,6 +110,15 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'ยังไม่มีข้อความ เริ่มพิมพ์เลย!';
+
+  @override
+  String get noMatchingMessages => 'ไม่มีข้อความที่ตรงกัน';
+
+  @override
+  String get messageDeleted => 'ลบข้อความแล้ว';
+
+  @override
+  String get undo => 'เลิกทำ';
 
   @override
   String get selectTags => 'เลือกแท็ก:';

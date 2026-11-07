@@ -63,7 +63,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Przesuń w lewo na dowolnej wiadomości, aby ujawnić przycisk usuwania.';
+      'Przesuń wiadomość w lewo, aby ją usunąć. Dotknij Cofnij na pasku, aby ją przywrócić.';
 
   @override
   String get copyMessages => 'Kopiuj Wiadomości';
@@ -110,6 +110,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Brak wiadomości. Zacznij pisać!';
+
+  @override
+  String get noMatchingMessages => 'Brak pasujących wiadomości';
+
+  @override
+  String get messageDeleted => 'Wiadomość usunięta';
+
+  @override
+  String get undo => 'Cofnij';
 
   @override
   String get selectTags => 'Wybierz tagi:';

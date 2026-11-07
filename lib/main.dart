@@ -1058,8 +1058,6 @@ class _MyHomePageState extends State<MyHomePage> {
   List<_ListItem>? _cachedListItems;
   String? _animatingMessageId;
   bool _isFlashingAll = false;
-  bool _isScrolled = false;
-  double _scrollOffset = 0.0;
   bool _showTutorial = false;
   bool _isSearchExpanded = false;
   bool _isAtBottom = true;
@@ -1075,26 +1073,11 @@ class _MyHomePageState extends State<MyHomePage> {
         setState(() => _isMessageFieldFocused = _messageFocusNode.hasFocus);
       }
     });
-    // Listen to scroll position to update filter shadow and message elevation
     _scrollController.addListener(() {
-      if (_scrollController.hasClients) {
-        // List is reversed: pixels = distance from bottom
-        final pixels = _scrollController.position.pixels;
-        final maxScroll = _scrollController.position.maxScrollExtent;
-        final scrollOffset = maxScroll - pixels; // distance from top
-        final isScrolled = scrollOffset > 0;
-        // Check if we're at the bottom (within 50 pixels of the bottom)
-        final isAtBottom = pixels <= 50;
-
-        if (isScrolled != _isScrolled ||
-            (scrollOffset - _scrollOffset).abs() > 1.0 ||
-            isAtBottom != _isAtBottom) {
-          setState(() {
-            _isScrolled = isScrolled;
-            _scrollOffset = scrollOffset;
-            _isAtBottom = isAtBottom;
-          });
-        }
+      if (!_scrollController.hasClients) return;
+      final isAtBottom = _scrollController.position.pixels <= 50;
+      if (isAtBottom != _isAtBottom) {
+        setState(() => _isAtBottom = isAtBottom);
       }
     });
   }
@@ -1467,43 +1450,54 @@ class _MyHomePageState extends State<MyHomePage> {
     _saveData();
   }
 
-  Future<void> _deleteMessage(String messageId) async {
-    // Find the message to delete its drawing file if it exists
-    final messageToDelete = _messages.firstWhere(
-      (m) => m.id == messageId,
-      orElse: () => Message(id: '', text: '', timestamp: DateTime.now()),
-    );
+  Future<void> _purgeMessageFiles(Message message) async {
+    for (final path in [message.drawingPath, message.imagePath]) {
+      if (path == null || path.isEmpty) continue;
+      try {
+        final file = File(path);
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
+  }
 
-    // Delete drawing file if it exists
-    if (messageToDelete.drawingPath != null &&
-        messageToDelete.drawingPath!.isNotEmpty) {
-      try {
-        final file = File(messageToDelete.drawingPath!);
-        if (await file.exists()) {
-          await file.delete();
-        }
-      } catch (e) {
-        // Ignore errors when deleting drawing file
-      }
-    }
-    // Delete image file if it exists
-    if (messageToDelete.imagePath != null &&
-        messageToDelete.imagePath!.isNotEmpty) {
-      try {
-        final file = File(messageToDelete.imagePath!);
-        if (await file.exists()) {
-          await file.delete();
-        }
-      } catch (e) {
-        // Ignore errors when deleting image file
-      }
-    }
+  Future<void> _deleteMessage(String messageId) async {
+    final index = _messages.indexWhere((m) => m.id == messageId);
+    if (index == -1) return;
+    final removed = _messages[index];
 
     setState(() {
-      _messages.removeWhere((m) => m.id == messageId);
+      _messages.removeAt(index);
       _updateCachedListItems();
     });
-    _saveData();
+    await _saveData();
+
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    var undone = false;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    final controller = ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n?.messageDeleted ?? 'Message deleted'),
+        action: SnackBarAction(
+          label: l10n?.undo ?? 'Undo',
+          onPressed: () {
+            undone = true;
+            setState(() {
+              _messages.insert(index.clamp(0, _messages.length), removed);
+              _updateCachedListItems();
+            });
+            _saveData();
+          },
+        ),
+      ),
+    );
+    await controller.closed;
+    if (!undone) await _purgeMessageFiles(removed);
+  }
+
+  String _formatMessageTime(DateTime timestamp) {
+    return DateFormat.jm(Localizations.localeOf(context).toString())
+        .format(timestamp);
   }
 
   void _deleteTag(String tag) {
@@ -2293,7 +2287,8 @@ class _MyHomePageState extends State<MyHomePage> {
                             );
                           },
                           style: TextButton.styleFrom(
-                            foregroundColor: Colors.red,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.error,
                           ),
                             child: Text(
                               AppLocalizations.of(context)?.delete ?? 'Delete',
@@ -2303,7 +2298,9 @@ class _MyHomePageState extends State<MyHomePage> {
                     ),
                   );
                 },
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
                   child: Text(AppLocalizations.of(context)?.delete ?? 'Delete'),
               ),
             ),
@@ -2468,43 +2465,6 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _updateCachedListItems() {
     _cachedListItems = _buildListItems();
-  }
-
-  double _calculateMessageElevation(int index) {
-    if (!_scrollController.hasClients || _scrollOffset <= 0) return 1.0;
-
-    // Get the cached list items to check if this is a header or message
-    final items = _cachedListItems ?? _buildListItems();
-    if (index >= items.length) return 1.0;
-
-    // Skip headers - they don't need elevation adjustment
-    if (items[index].isHeader) return 0.0;
-
-    // Calculate the approximate position of this message in the list
-    // Each message is roughly 60-80px tall, headers are ~40px
-    double cumulativeHeight = 0.0;
-    for (int i = 0; i < index; i++) {
-      if (items[i].isHeader) {
-        cumulativeHeight += 40.0; // Header height
-      } else {
-        cumulativeHeight += 70.0; // Message height
-      }
-    }
-
-    final messageTopPosition = cumulativeHeight - _scrollOffset;
-
-    // If message is near or above the filter row (within 120px), reduce elevation
-    if (messageTopPosition < 120) {
-      // Messages closer to top have lower elevation (appear to go under filter)
-      final distanceFromTop = messageTopPosition.clamp(-20.0, 120.0);
-      final normalizedDistance = (distanceFromTop + 20) / 140.0; // 0 to 1
-      return (1.0 - normalizedDistance * 0.8).clamp(
-        0.2,
-        1.0,
-      ); // Reduce from 1.0 to 0.2
-    }
-
-    return 1.0; // Normal elevation for messages further down
   }
 
   String _escapeCsvField(String field) {
@@ -3327,7 +3287,13 @@ class _MyHomePageState extends State<MyHomePage> {
                   final isFlashing = _isFlashingAll && tag == 'All';
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: GestureDetector(
+                    child: Semantics(
+                      button: true,
+                      selected: isSelected,
+                      label: tag,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
                       onTap: () {
                         setState(() {
                           _selectedTag = tag;
@@ -3337,6 +3303,7 @@ class _MyHomePageState extends State<MyHomePage> {
                         });
                       },
                       onLongPress: () => _showEditTagDialog(tag),
+                      borderRadius: BorderRadius.circular(12),
                       child: TweenAnimationBuilder<double>(
                         tween: Tween<double>(
                           begin: isFlashing ? 0.0 : 1.0,
@@ -3391,10 +3358,12 @@ class _MyHomePageState extends State<MyHomePage> {
                                       ).colorScheme.onPrimaryContainer
                                     : Theme.of(context).colorScheme.onSurface
                                           .withValues(alpha: 0.7));
-                          return Container(
+                          return ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 40),
+                            child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                              horizontal: 12,
+                              vertical: 8,
                             ),
                             decoration: BoxDecoration(
                               color: backgroundColor,
@@ -3422,8 +3391,11 @@ class _MyHomePageState extends State<MyHomePage> {
                                 ),
                               ],
                             ),
+                          ),
                           );
                         },
+                      ),
+                        ),
                       ),
                     ),
                   );
@@ -3434,13 +3406,25 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
           // Message list in the middle
           Expanded(
-            child: _filteredMessages.isEmpty
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) {
+                if (_messageFocusNode.hasFocus) {
+                  _messageFocusNode.unfocus();
+                }
+              },
+              child: _filteredMessages.isEmpty
                 ? Center(
                     child: Text(
-                      'No messages yet. Start typing!',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
+                      _messages.isEmpty
+                          ? (AppLocalizations.of(context)?.noMessagesYet ??
+                              'No messages yet. Start typing!')
+                          : (AppLocalizations.of(context)?.noMatchingMessages ??
+                              'No matching messages'),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   )
                 : (_cachedListItems ?? _buildListItems()).isEmpty
@@ -3452,6 +3436,8 @@ class _MyHomePageState extends State<MyHomePage> {
                     controller: _scrollController,
                     // Chat-style: latest message anchored at the bottom
                     reverse: true,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.all(16),
                     itemCount: (_cachedListItems ?? _buildListItems()).length,
                     cacheExtent: 500,
@@ -3488,16 +3474,16 @@ class _MyHomePageState extends State<MyHomePage> {
                         ),
                         direction: DismissDirection.endToStart,
                         background: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
+                          margin: const EdgeInsets.only(bottom: 8),
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 20),
                           decoration: BoxDecoration(
-                            color: Colors.red,
+                            color: Theme.of(context).colorScheme.error,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.delete,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onError,
                             size: 32,
                           ),
                         ),
@@ -3519,8 +3505,17 @@ class _MyHomePageState extends State<MyHomePage> {
                                     0.8 +
                                     (value * 0.2), // Scale from 0.8 to 1.0
                                 child: Card(
-                                  elevation: _calculateMessageElevation(index),
-                                  margin: const EdgeInsets.only(bottom: 12),
+                                  elevation: 0,
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outline
+                                          .withValues(alpha: 0.12),
+                                    ),
+                                  ),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
@@ -3621,13 +3616,27 @@ class _MyHomePageState extends State<MyHomePage> {
                                             ),
                                           ),
                                         ),
+                                        subtitle: Padding(
+                                          padding: const EdgeInsets.only(top: 4),
+                                          child: Text(
+                                            _formatMessageTime(message.timestamp),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ),
                                         trailing: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             IconButton(
                                               icon: const Icon(
                                                 Icons.copy,
-                                                size: 16,
+                                                size: 18,
                                               ),
                                               onPressed: () =>
                                                   _copyMessage(message.text),
@@ -3638,16 +3647,20 @@ class _MyHomePageState extends State<MyHomePage> {
                                                   'Copy message',
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(
-                                                minWidth: 24,
-                                                minHeight: 24,
+                                                minWidth: 48,
+                                                minHeight: 48,
                                               ),
-                                              iconSize: 16,
+                                              iconSize: 18,
                                             ),
                                             PopupMenuButton<String>(
                                               icon: const Icon(
                                                 Icons.more_vert,
-                                                size: 16,
+                                                size: 18,
                                               ),
+                                              tooltip: AppLocalizations.of(
+                                                    context,
+                                                  )?.manageTags ??
+                                                  'More',
                                               onSelected: (value) {
                                                 if (value == 'edit') {
                                                   _showEditMessageDialog(
@@ -3662,10 +3675,10 @@ class _MyHomePageState extends State<MyHomePage> {
                                               },
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(
-                                                minWidth: 24,
-                                                minHeight: 24,
+                                                minWidth: 48,
+                                                minHeight: 48,
                                               ),
-                                              iconSize: 16,
+                                              iconSize: 18,
                                               itemBuilder: (context) => [
                                                 if (!message.isImage) ...[
                                                   PopupMenuItem(
@@ -3785,7 +3798,7 @@ class _MyHomePageState extends State<MyHomePage> {
                                                     Text(
                                                       tag,
                                                       style: TextStyle(
-                                                        fontSize: 10,
+                                                        fontSize: 12,
                                                         color: textIconColor,
                                                         fontWeight:
                                                             FontWeight.w500,
@@ -3842,6 +3855,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       );
                     },
                   ),
+            ),
           ),
           // Input area at the bottom
           SafeArea(
@@ -4890,7 +4904,11 @@ class _QRCodeScannerScreenState extends State<_QRCodeScannerScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                Icon(
+                  Icons.error_outline,
+                  size: 64,
+                  color: Theme.of(context).colorScheme.error,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   error.errorDetails?.message ??

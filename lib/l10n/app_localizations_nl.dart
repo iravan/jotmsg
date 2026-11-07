@@ -63,7 +63,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Veeg naar links op een bericht om de verwijderknop te tonen.';
+      'Veeg naar links op een bericht om het te verwijderen. Tik op Ongedaan maken in de snackbar om het te herstellen.';
 
   @override
   String get copyMessages => 'Berichten Kopiëren';
@@ -110,6 +110,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Nog geen berichten. Begin met typen!';
+
+  @override
+  String get noMatchingMessages => 'Geen overeenkomende berichten';
+
+  @override
+  String get messageDeleted => 'Bericht verwijderd';
+
+  @override
+  String get undo => 'Ongedaan maken';
 
   @override
   String get selectTags => 'Tags selecteren:';

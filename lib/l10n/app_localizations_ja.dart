@@ -61,7 +61,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteMessages => 'メッセージを削除';
 
   @override
-  String get deleteMessagesDescription => 'メッセージを左にスワイプして削除ボタンを表示します。';
+  String get deleteMessagesDescription =>
+      'メッセージを左にスワイプして削除します。スナックバーの「元に戻す」をタップすると復元できます。';
 
   @override
   String get copyMessages => 'メッセージをコピー';
@@ -108,6 +109,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'まだメッセージがありません。入力を開始してください！';
+
+  @override
+  String get noMatchingMessages => '一致するメッセージがありません';
+
+  @override
+  String get messageDeleted => 'メッセージを削除しました';
+
+  @override
+  String get undo => '元に戻す';
 
   @override
   String get selectTags => 'タグを選択：';

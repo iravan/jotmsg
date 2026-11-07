@@ -63,7 +63,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Wischen Sie auf einer Nachricht nach links, um die Löschen-Schaltfläche anzuzeigen.';
+      'Wischen Sie auf einer Nachricht nach links, um sie zu löschen. Tippen Sie in der Snackbar auf Rückgängig, um sie wiederherzustellen.';
 
   @override
   String get copyMessages => 'Nachrichten kopieren';
@@ -111,6 +111,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get noMessagesYet =>
       'Noch keine Nachrichten. Beginnen Sie mit dem Tippen!';
+
+  @override
+  String get noMatchingMessages => 'Keine passenden Nachrichten';
+
+  @override
+  String get messageDeleted => 'Nachricht gelöscht';
+
+  @override
+  String get undo => 'Rückgängig';
 
   @override
   String get selectTags => 'Tags auswählen:';

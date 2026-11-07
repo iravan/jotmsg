@@ -63,7 +63,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Desliza hacia la izquierda en cualquier mensaje para revelar el botón de eliminar.';
+      'Desliza hacia la izquierda en cualquier mensaje para eliminarlo. Toca Deshacer en el aviso para restaurarlo.';
 
   @override
   String get copyMessages => 'Copiar Mensajes';
@@ -110,6 +110,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Aún no hay mensajes. ¡Empieza a escribir!';
+
+  @override
+  String get noMatchingMessages => 'No hay mensajes coincidentes';
+
+  @override
+  String get messageDeleted => 'Mensaje eliminado';
+
+  @override
+  String get undo => 'Deshacer';
 
   @override
   String get selectTags => 'Seleccionar etiquetas:';

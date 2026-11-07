@@ -63,7 +63,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Проведите влево по любому сообщению, чтобы открыть кнопку удаления.';
+      'Проведите влево по сообщению, чтобы удалить его. Нажмите «Отменить» на панели, чтобы восстановить.';
 
   @override
   String get copyMessages => 'Копировать Сообщения';
@@ -110,6 +110,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Пока нет сообщений. Начните печатать!';
+
+  @override
+  String get noMatchingMessages => 'Нет подходящих сообщений';
+
+  @override
+  String get messageDeleted => 'Сообщение удалено';
+
+  @override
+  String get undo => 'Отменить';
 
   @override
   String get selectTags => 'Выбрать теги:';

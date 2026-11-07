@@ -63,7 +63,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'हटाएं बटन प्रकट करने के लिए किसी भी संदेश पर बाएं स्वाइप करें।';
+      'किसी भी संदेश को हटाने के लिए बाईं ओर स्वाइप करें। पुनर्स्थापित करने के लिए स्नैकबार में पूर्ववत करें टैप करें।';
 
   @override
   String get copyMessages => 'संदेश कॉपी करें';
@@ -110,6 +110,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'अभी तक कोई संदेश नहीं। टाइप करना शुरू करें!';
+
+  @override
+  String get noMatchingMessages => 'कोई मेल खाते संदेश नहीं';
+
+  @override
+  String get messageDeleted => 'संदेश हटाया गया';
+
+  @override
+  String get undo => 'पूर्ववत करें';
 
   @override
   String get selectTags => 'टैग चुनें:';

@@ -220,7 +220,7 @@ abstract class AppLocalizations {
   /// Tutorial description for deleting messages
   ///
   /// In en, this message translates to:
-  /// **'Swipe left on any message to reveal the delete button.'**
+  /// **'Swipe left on any message to delete it. Tap Undo in the snackbar to restore it.'**
   String get deleteMessagesDescription;
 
   /// Tutorial item title for copying messages
@@ -306,6 +306,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No messages yet. Start typing!'**
   String get noMessagesYet;
+
+  /// Empty state when filters or search return no results
+  ///
+  /// In en, this message translates to:
+  /// **'No matching messages'**
+  String get noMatchingMessages;
+
+  /// SnackBar after deleting a message
+  ///
+  /// In en, this message translates to:
+  /// **'Message deleted'**
+  String get messageDeleted;
+
+  /// Undo action label
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
 
   /// Label for tag selection area
   ///

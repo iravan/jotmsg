@@ -63,7 +63,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get deleteMessagesDescription =>
-      'Vuốt sang trái trên bất kỳ tin nhắn nào để hiển thị nút xóa.';
+      'Vuốt sang trái trên tin nhắn để xóa. Chạm Hoàn tác trên thanh thông báo để khôi phục.';
 
   @override
   String get copyMessages => 'Sao Chép Tin Nhắn';
@@ -110,6 +110,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get noMessagesYet => 'Chưa có tin nhắn nào. Bắt đầu nhập!';
+
+  @override
+  String get noMatchingMessages => 'Không có tin nhắn phù hợp';
+
+  @override
+  String get messageDeleted => 'Đã xóa tin nhắn';
+
+  @override
+  String get undo => 'Hoàn tác';
 
   @override
   String get selectTags => 'Chọn thẻ:';

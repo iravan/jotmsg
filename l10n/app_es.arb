@@ -65,7 +65,7 @@
   "@deleteMessages": {
     "description": "Tutorial item title for deleting messages"
   },
-  "deleteMessagesDescription": "Desliza hacia la izquierda en cualquier mensaje para revelar el botón de eliminar.",
+  "deleteMessagesDescription": "Desliza hacia la izquierda en cualquier mensaje para eliminarlo. Toca Deshacer en el aviso para restaurarlo.",
   "@deleteMessagesDescription": {
     "description": "Tutorial description for deleting messages"
   },
@@ -125,6 +125,9 @@
   "@noMessagesYet": {
     "description": "Empty state message when there are no messages"
   },
+  "noMatchingMessages": "No hay mensajes coincidentes",
+  "messageDeleted": "Mensaje eliminado",
+  "undo": "Deshacer",
   "selectTags": "Seleccionar etiquetas:",
   "@selectTags": {
     "description": "Label for tag selection area"
