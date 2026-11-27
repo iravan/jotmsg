@@ -5,6 +5,14 @@ import 'package:home_widget/home_widget.dart';
 import 'package:intl/intl.dart';
 
 /// Syncs recent JotMsg notes to the iOS home screen widget via App Groups.
+/// Number of recent messages synced to the iOS home-screen widget.
+/// Override at build time with:
+///   flutter build ios --dart-define=IOS_WIDGET_RECENT_LIMIT=40
+const int iosWidgetRecentMessageLimit = int.fromEnvironment(
+  'IOS_WIDGET_RECENT_LIMIT',
+  defaultValue: 30,
+);
+
 class IosWidgetService {
   static const appGroupId = 'group.com.codestopapp.jotmsg';
   static const iosWidgetName = 'JotMsgWidget';
@@ -29,7 +37,7 @@ class IosWidgetService {
     final sorted = messages.toList()
       ..sort((a, b) => getTimestamp(b).compareTo(getTimestamp(a)));
 
-    final recent = sorted.take(5).map((message) {
+    final recent = sorted.take(iosWidgetRecentMessageLimit).map((message) {
       final text = getText(message);
       final preview = _previewText(
         text: text,
@@ -67,11 +75,7 @@ class IosWidgetService {
   static String _formatTime(DateTime timestamp) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final messageDay = DateTime(
-      timestamp.year,
-      timestamp.month,
-      timestamp.day,
-    );
+    final messageDay = DateTime(timestamp.year, timestamp.month, timestamp.day);
 
     if (messageDay == today) {
       return DateFormat.jm().format(timestamp);

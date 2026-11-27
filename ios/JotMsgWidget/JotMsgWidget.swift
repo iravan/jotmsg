@@ -124,21 +124,22 @@ struct JotMsgWidgetEntryView: View {
   }
 
   private var smallView: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      header
-      if let note = entry.notes.first {
-        Text(note.text)
-          .font(.subheadline)
-          .lineLimit(4)
-          .foregroundStyle(.primary)
-        Spacer(minLength: 0)
-        Text(note.time)
-          .font(.caption2)
-          .foregroundStyle(.secondary)
-      } else {
-        Spacer(minLength: 0)
-        emptyState
-        Spacer(minLength: 0)
+    ScrollView(.vertical, showsIndicators: true) {
+      VStack(alignment: .leading, spacing: 6) {
+        header
+        if let note = entry.notes.first {
+          Text(note.text)
+            .font(.subheadline)
+            .foregroundStyle(.primary)
+          Spacer(minLength: 0)
+          Text(note.time)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        } else {
+          Spacer(minLength: 0)
+          emptyState
+          Spacer(minLength: 0)
+        }
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -152,8 +153,12 @@ struct JotMsgWidgetEntryView: View {
         emptyState
         Spacer(minLength: 0)
       } else {
-        ForEach(Array(entry.notes.prefix(3).enumerated()), id: \.offset) { _, note in
-          noteRow(note)
+        ScrollView(.vertical, showsIndicators: true) {
+          VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
+              noteRow(note)
+            }
+          }
         }
       }
     }
@@ -168,8 +173,12 @@ struct JotMsgWidgetEntryView: View {
         emptyState
         Spacer(minLength: 0)
       } else {
-        ForEach(Array(entry.notes.prefix(5).enumerated()), id: \.offset) { _, note in
-          noteRow(note)
+        ScrollView(.vertical, showsIndicators: true) {
+          VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(entry.notes.enumerated()), id: \.offset) { _, note in
+              noteRow(note)
+            }
+          }
         }
       }
     }
